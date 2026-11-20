@@ -16,7 +16,10 @@ namespace AppVolumeController;
 
 public partial class MainWindow : Window
 {
+    private static readonly Dictionary<string, ImageSource?> iconCache = new(StringComparer.OrdinalIgnoreCase);
+
     public ObservableCollection<AppRow> Rows { get; } = new();
+    public ObservableCollection<OutputDeviceInfo> OutputDevices { get; } = new();
     public ICollectionView VisibleRows { get; }
     private readonly AudioService? audio;
     private readonly Preferences preferences;
@@ -42,7 +45,8 @@ public partial class MainWindow : Window
         Loaded += (_, _) => { if (!preview) Refresh(); };
         timer.Tick += (_, _) =>
         {
-            if (Mouse.Captured == null && DateTime.UtcNow - lastKeyboardAdjustment > TimeSpan.FromMilliseconds(800)) Refresh();
+            if (Mouse.Captured == null && !DeviceSelector.IsDropDownOpen && DateTime.UtcNow - lastKeyboardAdjustment > TimeSpan.FromMilliseconds(800))
+                Refresh();
         };
         saveTimer.Tick += (_, _) => { saveTimer.Stop(); Save(); };
         AppList.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(new Action(() => { if (!AppList.IsKeyboardFocusWithin) Sort(); }));
@@ -101,7 +105,12 @@ public partial class MainWindow : Window
             }
             Sort();
             previous = audio.Sessions.Select(s => s.Id).ToHashSet();
-            MasterSlider.IsEnabled = MasterMute.IsEnabled = audio.Master != null;
+
+            SyncOutputDevices(audio.OutputDevices);
+            bool hasOutput = audio.Master != null;
+            MasterSlider.IsEnabled = MasterMute.IsEnabled = hasOutput;
+            DeviceSelector.IsEnabled = OutputDevices.Count > 0;
+            TestChimeButton.IsEnabled = TestStereoButton.IsEnabled = hasOutput || OutputDevices.Count > 0;
             DeviceName.Text = audio.Master?.FriendlyName ?? "No default playback device";
             if (audio.Master != null)
             {
@@ -118,6 +127,20 @@ public partial class MainWindow : Window
         }
         catch (Exception e) { SetStatus("Unable to refresh audio. Rescan to try again.", true); Status.ToolTip = e.Message; }
         finally { syncing = false; }
+    }
+
+    private void SyncOutputDevices(IReadOnlyList<OutputDeviceInfo> latest)
+    {
+        bool changed = OutputDevices.Count != latest.Count ||
+            OutputDevices.Zip(latest).Any(pair => pair.First != pair.Second);
+        if (changed)
+        {
+            OutputDevices.Clear();
+            foreach (var device in latest) OutputDevices.Add(device);
+        }
+        var selected = OutputDevices.FirstOrDefault(d => d.IsDefault) ?? OutputDevices.FirstOrDefault();
+        if (!Equals(DeviceSelector.SelectedItem, selected))
+            DeviceSelector.SelectedItem = selected;
     }
 
     private void Sort()
@@ -193,15 +216,78 @@ public partial class MainWindow : Window
 
     private static ImageSource? GetIcon(string? path)
     {
-        if (path == null) return null;
+        if (string.IsNullOrWhiteSpace(path)) return null;
+        if (iconCache.TryGetValue(path, out var cached)) return cached;
         try
         {
             using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
-            if (icon == null) return null;
+            if (icon == null) return iconCache[path] = null;
             var image = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            image.Freeze(); return image;
+            image.Freeze();
+            return iconCache[path] = image;
         }
-        catch { return null; }
+        catch { return iconCache[path] = null; }
+    }
+
+    private void DeviceSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (syncing || DeviceSelector.SelectedItem is not OutputDeviceInfo selected) return;
+        if (preview)
+        {
+            syncing = true;
+            try
+            {
+                var updated = OutputDevices.Select(d => d with { IsDefault = d.Id == selected.Id }).ToList();
+                SyncOutputDevices(updated);
+                DeviceName.Text = $"{selected.Name} · Preview output";
+                SetStatus($"Preview · Default output set to {selected.Name}", true);
+            }
+            finally { syncing = false; }
+            return;
+        }
+        if (audio == null || selected.IsDefault) return;
+        try
+        {
+            if (audio.SetDefaultOutputDevice(selected.Id))
+            {
+                Refresh();
+                SetStatus($"Default playback device changed to {selected.Name}.", true);
+            }
+            else
+            {
+                SetStatus("Could not switch default playback device.", true);
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Could not switch default playback device. Check Windows Sound settings.", true);
+            Status.ToolTip = ex.Message;
+        }
+    }
+
+    private void TestChimeClick(object sender, RoutedEventArgs e) => PlayTest(TestSoundKind.Chime);
+    private void TestStereoClick(object sender, RoutedEventArgs e) => PlayTest(TestSoundKind.StereoLeftRight);
+
+    private void PlayTest(TestSoundKind kind)
+    {
+        string targetName = (DeviceSelector.SelectedItem as OutputDeviceInfo)?.Name ?? DeviceName.Text;
+        string description = kind == TestSoundKind.StereoLeftRight ? "left and right stereo test" : "test sound";
+        if (preview)
+        {
+            SetStatus($"Preview · Playing {description} on {targetName}", true);
+            return;
+        }
+        if (audio == null) return;
+        try
+        {
+            audio.PlayTestSound(kind, (DeviceSelector.SelectedItem as OutputDeviceInfo)?.Id);
+            SetStatus($"Playing {description} on {targetName}.", true);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Could not play test sound. Check your output device and mute state.", true);
+            Status.ToolTip = ex.Message;
+        }
     }
 
     private void RefreshClick(object sender, RoutedEventArgs e) => Refresh(true);
@@ -269,13 +355,28 @@ public partial class MainWindow : Window
         catch (Exception ex) { SetStatus("Could not change output mute. Rescan to reconnect.", true); Status.ToolTip = ex.Message; }
     }
 
-    internal void LoadPreviewRows(IEnumerable<AppRow> rows)
+    internal void LoadPreviewRows(IEnumerable<AppRow> rows, IEnumerable<OutputDeviceInfo>? previewDevices = null)
     {
-        Rows.Clear();
-        foreach (var row in rows) { row.Changed = Change; Rows.Add(row); }
-        DeviceName.Text = "Speakers · Preview output";
-        MasterSlider.Value = 72;
-        Sort(); UpdateListState();
-        SetStatus("Preview · No audio settings are changed");
+        syncing = true;
+        try
+        {
+            Rows.Clear();
+            foreach (var row in rows) { row.Changed = Change; Rows.Add(row); }
+            var devices = (previewDevices ?? new[]
+            {
+                new OutputDeviceInfo("preview-speakers", "Speakers", true),
+                new OutputDeviceInfo("preview-headphones", "Headphones", false)
+            }).ToList();
+            SyncOutputDevices(devices);
+            DeviceSelector.IsEnabled = OutputDevices.Count > 0;
+            TestChimeButton.IsEnabled = TestStereoButton.IsEnabled = OutputDevices.Count > 0;
+            var active = OutputDevices.FirstOrDefault(d => d.IsDefault) ?? OutputDevices.FirstOrDefault();
+            DeviceName.Text = active != null ? $"{active.Name} · Preview output" : "Speakers · Preview output";
+            MasterSlider.Value = 72;
+            MasterValue.Text = "72%";
+            Sort(); UpdateListState();
+            SetStatus("Preview · No audio settings are changed");
+        }
+        finally { syncing = false; }
     }
 }

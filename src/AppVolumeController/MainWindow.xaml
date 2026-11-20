@@ -21,7 +21,17 @@
                 <Border Style="{StaticResource Card}" Margin="0,0,0,20" Padding="16">
                     <StackPanel>
                         <TextBlock Text="Master output · Default playback device" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="DeviceName" Text="Finding your output device…" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,6"/>
+                        <TextBlock x:Name="DeviceName" Text="Finding your output device…" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,10"/>
+                        <TextBlock x:Name="DevicePickerLabel" Text="Output device (changes Windows default)" Style="{StaticResource SecondaryText}" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="DeviceSelector" ItemsSource="{Binding OutputDevices}" SelectionChanged="DeviceSelectionChanged" Margin="0,0,0,10"
+                                  AutomationProperties.Name="Default playback device" AutomationProperties.LabeledBy="{Binding ElementName=DevicePickerLabel}"
+                                  AutomationProperties.HelpText="Choose an output device to set it as the Windows default for multimedia and voice chat."/>
+                        <WrapPanel Margin="0,0,0,8">
+                            <Button x:Name="TestChimeButton" Content="_Test sound" Click="TestChimeClick" Margin="0,0,8,6"
+                                    AutomationProperties.Name="Play test chime" ToolTip="Play a short chime on the selected output device"/>
+                            <Button x:Name="TestStereoButton" Content="Test _left / right" Click="TestStereoClick" Margin="0,0,0,6"
+                                    AutomationProperties.Name="Play left and right stereo test" ToolTip="Play a tone in the left speaker, then the right speaker"/>
+                        </WrapPanel>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <Slider x:Name="MasterSlider" ValueChanged="MasterChanged" AutomationProperties.Name="Master output volume, percent"

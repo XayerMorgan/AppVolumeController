@@ -19,6 +19,8 @@ internal static class SelfTest
    using var output=new WasapiOut();output.Init(new Silence());output.Play();Thread.Sleep(350);
    using var audio=new AudioService();audio.Scan();
    Assert(audio.Master!=null,"Default output detected");
+   Assert(audio.OutputDevices.Count>0 && audio.OutputDevices.Any(d=>d.IsDefault),"Active output devices enumerated with default marked");
+   Assert(audio.SetDefaultOutputDevice(audio.Master!.ID),"System default output device PolicyConfig invocation succeeds");
    var session=audio.Sessions.FirstOrDefault(s=>s.Control.GetProcessID==Environment.ProcessId) ?? throw new Exception("Test audio session not discovered");
    var volume=session.Control.SimpleAudioVolume;var old=volume.Volume;var mute=volume.Mute;
    try {volume.Volume=0.37f;Assert(Math.Abs(volume.Volume-0.37f)<0.01,"Core Audio session volume write/read");volume.Mute=true;Assert(volume.Mute,"Core Audio session mute write/read");volume.Mute=false;Assert(!volume.Mute,"Core Audio session unmute");}

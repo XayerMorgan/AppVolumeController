@@ -22,7 +22,7 @@ internal static class UiTest
         var log = new List<string>();
         int result = 0;
         void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); log.Add("PASS: " + message); }
-        try { CheckPalettes(Assert); CheckPreferences(Assert); }
+        try { CheckPalettes(Assert); CheckPreferences(Assert); CheckTestSounds(Assert); }
         catch (Exception ex) { log.Add("FAIL: " + ex); result = 1; }
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "logic-test.log"), log);
         return result;
@@ -38,6 +38,7 @@ internal static class UiTest
         {
             CheckPalettes(Assert);
             CheckPreferences(Assert);
+            CheckTestSounds(Assert);
             var preferences = new Preferences { Appearance = new() { Theme = "Dark" } };
             ThemeService.Apply(preferences.Appearance);
             var window = new MainWindow(preferences, preview: true);
@@ -51,7 +52,18 @@ internal static class UiTest
                 new AppRow { Key = "browser", Name = "Browser with a longer application name", Volume = 26, Muted = true, Detail = "2 audio sessions" }
             });
             Pump();
+            Assert(AutomationProperties.GetName(window.DeviceSelector) == "Default playback device" && window.OutputDevices.Count == 2, "Output device selector exposes an accessible label and lists playback devices");
+            Assert(AutomationProperties.GetName(window.TestChimeButton) == "Play test chime" && AutomationProperties.GetName(window.TestStereoButton) == "Play left and right stereo test", "Test sound buttons expose accessible names");
             Capture(window, output, "mixer-dark.png");
+            window.DeviceSelector.SelectedIndex = 1;
+            Pump();
+            Assert(window.DeviceName.Text.Contains("Headphones") && window.Status.Text.Contains("Headphones"), "Selecting an output device updates the default playback device status");
+            Click(window.TestChimeButton);
+            Assert(window.Status.Text.Contains("Playing test sound on Headphones"), "Test sound button triggers playback feedback on the selected device");
+            Click(window.TestStereoButton);
+            Assert(window.Status.Text.Contains("Playing left and right stereo test on Headphones"), "Stereo test button triggers left/right channel feedback");
+            window.DeviceSelector.SelectedIndex = 0;
+            Pump();
             window.SearchBox.Text = "dIsCoRd";
             Assert(window.VisibleRows.Cast<AppRow>().Single().Key == "discord", "Search matches names without case sensitivity");
             window.SearchBox.Text = "missing";
@@ -203,6 +215,29 @@ internal static class UiTest
             assert(loaded.Appearance.Theme == "System" && loaded.Appearance.Accent == "Teal" && loaded.Appearance.CustomAccent == "#14B8A6" && loaded.Appearance.TextScale == 1, "Invalid appearance preferences recover to safe defaults");
         }
         finally { File.Delete(path); }
+    }
+
+    private static void CheckTestSounds(Action<bool, string> assert)
+    {
+        var defDevice = new OutputDeviceInfo("id-1", "Speakers", true);
+        var altDevice = new OutputDeviceInfo("id-2", "Headphones", false);
+        assert(defDevice.DisplayName == "Speakers (Default)" && altDevice.DisplayName == "Headphones", "OutputDeviceInfo formats default indicator");
+
+        var chime = AudioService.CreateTestWaveProvider(TestSoundKind.Chime);
+        byte[] chimeBuf = new byte[16384];
+        int chimeRead = chime.Read(chimeBuf, 0, chimeBuf.Length);
+        assert(chimeRead > 0 && chimeBuf.Any(b => b != 0), "Synthesized chime generates non-silent PCM audio");
+
+        var stereo = AudioService.CreateTestWaveProvider(TestSoundKind.StereoLeftRight);
+        byte[] allBytes = new byte[44100 * 4 * 2];
+        int totalBytes = stereo.Read(allBytes, 0, allBytes.Length);
+        assert(totalBytes > 44100 * 4, "Synthesized stereo test generates full duration buffer");
+        short earlyLeft = BitConverter.ToInt16(allBytes, 4000 * 4);
+        short earlyRight = BitConverter.ToInt16(allBytes, 4000 * 4 + 2);
+        int lateFrame = (int)(44100 * 0.8);
+        short lateLeft = BitConverter.ToInt16(allBytes, lateFrame * 4);
+        short lateRight = BitConverter.ToInt16(allBytes, lateFrame * 4 + 2);
+        assert(earlyLeft != 0 && earlyRight == 0 && lateLeft == 0 && lateRight != 0, "Stereo test isolates left channel first and right channel second");
     }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject

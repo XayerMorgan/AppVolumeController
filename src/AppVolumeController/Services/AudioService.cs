@@ -1,47 +1,337 @@
 using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
+using NAudio.Wave;
+
 namespace AppVolumeController.Services;
-public sealed record SessionInfo(string Id,string Key,string Name,string? Path,AudioSessionControl Control);
+
+public sealed record SessionInfo(string Id, string Key, string Name, string? Path, AudioSessionControl Control);
+
+public sealed record OutputDeviceInfo(string Id, string Name, bool IsDefault)
+{
+    public string DisplayName => IsDefault ? $"{Name} (Default)" : Name;
+    public override string ToString() => DisplayName;
+}
+
+public enum TestSoundKind
+{
+    Chime,
+    StereoLeftRight
+}
+
 public sealed class AudioService : IDisposable
 {
- private readonly MMDeviceEnumerator enumerator = new();
- private readonly List<MMDevice> devices = new();
- public List<SessionInfo> Sessions {get;} = new();
- public MMDevice? Master {get;private set;}
- public string? Error {get;private set;}
- public static string FriendlyName(string key,string fallback) => key.ToLowerInvariant() switch { "blackdesert64" or "blackdesert" => "Black Desert Online", "discord" => "Discord", "system" => "System sounds", _ => fallback };
- public void Scan()
- {
-  Clear(); Error=null;
-  try { Master=enumerator.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia); } catch(Exception e) { Error=e.Message; }
-  try
-  {
-   foreach(var device in enumerator.EnumerateAudioEndPoints(DataFlow.Render,DeviceState.Active))
-   {
-    devices.Add(device);
-    try
+    private readonly MMDeviceEnumerator enumerator = new();
+    private readonly List<MMDevice> devices = new();
+    private readonly Dictionary<int, (string Key, string Name, string? Path)> processCache = new();
+    private WasapiOut? testOutput;
+
+    public List<SessionInfo> Sessions { get; } = new();
+    public List<OutputDeviceInfo> OutputDevices { get; } = new();
+    public MMDevice? Master { get; private set; }
+    public string? Error { get; private set; }
+
+    public static string FriendlyName(string key, string fallback, string? executablePath = null)
     {
-     var sessions=device.AudioSessionManager.Sessions;
-     for(int i=0;i<sessions.Count;i++)
-     {
-      var session=sessions[i];
-      try
-      {
-       if(session.State==AudioSessionState.AudioSessionStateExpired) {session.Dispose();continue;}
-       string key="system", name="System sounds"; string? path=null;
-       if(!session.IsSystemSoundsSession)
-       {
-        var pid=(int)session.GetProcessID; key="process-"+pid; name="Application "+pid;
-        try { using var process=Process.GetProcessById(pid); key=process.ProcessName.ToLowerInvariant(); name=process.ProcessName; try {path=process.MainModule?.FileName; } catch {} } catch {}
-       }
-       Sessions.Add(new(device.ID+"|"+session.GetSessionInstanceIdentifier,key,FriendlyName(key,name),path,session));
-      } catch {session.Dispose();}
-     }
-    } catch(Exception e) {Error=e.Message;}
-   }
-  } catch(Exception e) {Error=e.Message;}
- }
- private void Clear() {foreach(var s in Sessions) s.Control.Dispose();Sessions.Clear();foreach(var d in devices)d.Dispose();devices.Clear();Master?.Dispose();Master=null;}
- public void Dispose() {Clear();enumerator.Dispose();}
+        switch (key.ToLowerInvariant())
+        {
+            case "blackdesert64" or "blackdesert":
+                return "Black Desert Online";
+            case "discord":
+                return "Discord";
+            case "system":
+                return "System sounds";
+        }
+        if (!string.IsNullOrWhiteSpace(executablePath))
+        {
+            try
+            {
+                var info = FileVersionInfo.GetVersionInfo(executablePath);
+                if (!string.IsNullOrWhiteSpace(info.FileDescription))
+                    return info.FileDescription.Trim();
+            }
+            catch { }
+        }
+        return fallback;
+    }
+
+    public void Scan()
+    {
+        Clear();
+        Error = null;
+        try { Master = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia); }
+        catch (Exception e) { Error = e.Message; }
+
+        string? defaultId = Master?.ID;
+        var activePids = new HashSet<int>();
+
+        try
+        {
+            foreach (var device in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+            {
+                devices.Add(device);
+                bool isDefault = defaultId != null && string.Equals(device.ID, defaultId, StringComparison.OrdinalIgnoreCase);
+                OutputDevices.Add(new OutputDeviceInfo(device.ID, device.FriendlyName, isDefault));
+
+                try
+                {
+                    var sessions = device.AudioSessionManager.Sessions;
+                    for (int i = 0; i < sessions.Count; i++)
+                    {
+                        var session = sessions[i];
+                        try
+                        {
+                            if (session.State == AudioSessionState.AudioSessionStateExpired)
+                            {
+                                session.Dispose();
+                                continue;
+                            }
+                            string key = "system", name = "System sounds";
+                            string? path = null;
+                            if (!session.IsSystemSoundsSession)
+                            {
+                                int pid = (int)session.GetProcessID;
+                                activePids.Add(pid);
+                                if (!processCache.TryGetValue(pid, out var cached))
+                                {
+                                    key = "process-" + pid;
+                                    name = "Application " + pid;
+                                    try
+                                    {
+                                        using var process = Process.GetProcessById(pid);
+                                        key = process.ProcessName.ToLowerInvariant();
+                                        name = process.ProcessName;
+                                        try { path = process.MainModule?.FileName; } catch { }
+                                    }
+                                    catch { }
+                                    name = FriendlyName(key, name, path);
+                                    cached = (key, name, path);
+                                    processCache[pid] = cached;
+                                }
+                                (key, name, path) = cached;
+                            }
+                            else
+                            {
+                                name = FriendlyName(key, name);
+                            }
+                            Sessions.Add(new(device.ID + "|" + session.GetSessionInstanceIdentifier, key, name, path, session));
+                        }
+                        catch { session.Dispose(); }
+                    }
+                }
+                catch (Exception e) { Error ??= e.Message; }
+            }
+        }
+        catch (Exception e) { Error ??= e.Message; }
+
+        foreach (int stalePid in processCache.Keys.Where(pid => !activePids.Contains(pid)).ToList())
+            processCache.Remove(stalePid);
+    }
+
+    public bool SetDefaultOutputDevice(string deviceId)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId)) return false;
+        object? policyConfigObject = null;
+        try
+        {
+            var clsid = new Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9");
+            var type = Type.GetTypeFromCLSID(clsid, throwOnError: true)!;
+            policyConfigObject = Activator.CreateInstance(type)!;
+
+            if (policyConfigObject is IPolicyConfig config)
+            {
+                Marshal.ThrowExceptionForHR(config.SetDefaultEndpoint(deviceId, Role.Console));
+                Marshal.ThrowExceptionForHR(config.SetDefaultEndpoint(deviceId, Role.Multimedia));
+                Marshal.ThrowExceptionForHR(config.SetDefaultEndpoint(deviceId, Role.Communications));
+                return true;
+            }
+            if (policyConfigObject is IPolicyConfigVista vistaConfig)
+            {
+                Marshal.ThrowExceptionForHR(vistaConfig.SetDefaultEndpoint(deviceId, Role.Console));
+                Marshal.ThrowExceptionForHR(vistaConfig.SetDefaultEndpoint(deviceId, Role.Multimedia));
+                Marshal.ThrowExceptionForHR(vistaConfig.SetDefaultEndpoint(deviceId, Role.Communications));
+                return true;
+            }
+            return false;
+        }
+        finally
+        {
+            if (policyConfigObject != null && Marshal.IsComObject(policyConfigObject))
+                Marshal.ReleaseComObject(policyConfigObject);
+        }
+    }
+
+    public void PlayTestSound(TestSoundKind kind, string? deviceId = null)
+    {
+        StopTestSound();
+        MMDevice? target = null;
+        bool disposeTarget = false;
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(deviceId))
+            {
+                target = devices.FirstOrDefault(d => string.Equals(d.ID, deviceId, StringComparison.OrdinalIgnoreCase));
+                if (target == null)
+                {
+                    target = enumerator.GetDevice(deviceId);
+                    disposeTarget = true;
+                }
+            }
+            target ??= Master ?? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+
+            var provider = new SynthesizedTestWaveProvider(kind);
+            var output = new WasapiOut(target, AudioClientShareMode.Shared, false, 60);
+            output.PlaybackStopped += (_, _) =>
+            {
+                output.Dispose();
+                if (disposeTarget) target.Dispose();
+                if (ReferenceEquals(testOutput, output)) testOutput = null;
+            };
+            testOutput = output;
+            output.Init(provider);
+            output.Play();
+        }
+        catch
+        {
+            if (disposeTarget) target?.Dispose();
+            throw;
+        }
+    }
+
+    public void StopTestSound()
+    {
+        var active = testOutput;
+        testOutput = null;
+        if (active != null)
+        {
+            try { active.Stop(); } catch { }
+            try { active.Dispose(); } catch { }
+        }
+    }
+
+    internal static IWaveProvider CreateTestWaveProvider(TestSoundKind kind) => new SynthesizedTestWaveProvider(kind);
+
+    private void Clear()
+    {
+        foreach (var s in Sessions) s.Control.Dispose();
+        Sessions.Clear();
+        OutputDevices.Clear();
+        foreach (var d in devices) d.Dispose();
+        devices.Clear();
+        Master?.Dispose();
+        Master = null;
+    }
+
+    public void Dispose()
+    {
+        StopTestSound();
+        Clear();
+        enumerator.Dispose();
+    }
+
+    private sealed class SynthesizedTestWaveProvider : IWaveProvider
+    {
+        private const int SampleRate = 44100;
+        private readonly short[] stereoSamples;
+        private int position;
+
+        public WaveFormat WaveFormat { get; } = new(SampleRate, 16, 2);
+
+        public SynthesizedTestWaveProvider(TestSoundKind kind)
+        {
+            double durationSeconds = kind == TestSoundKind.StereoLeftRight ? 1.25 : 0.65;
+            int frames = (int)(SampleRate * durationSeconds);
+            stereoSamples = new short[frames * 2];
+
+            for (int i = 0; i < frames; i++)
+            {
+                double t = (double)i / SampleRate;
+                double left = 0, right = 0;
+
+                if (kind == TestSoundKind.Chime)
+                {
+                    // Two-note pleasant harmonic chime (C5 -> G5/C6)
+                    double note1 = t < 0.55 ? Envelope(t, 0.01, 0.54) * (Math.Sin(2 * Math.PI * 523.25 * t) * 0.7 + Math.Sin(2 * Math.PI * 1046.50 * t) * 0.3) : 0;
+                    double note2 = t >= 0.16 ? Envelope(t - 0.16, 0.01, 0.48) * (Math.Sin(2 * Math.PI * 659.25 * (t - 0.16)) * 0.55 + Math.Sin(2 * Math.PI * 783.99 * (t - 0.16)) * 0.45) : 0;
+                    double sample = (note1 + note2) * 0.28;
+                    left = right = sample;
+                }
+                else
+                {
+                    // Left speaker tone (0.00s - 0.55s), then Right speaker tone (0.65s - 1.20s)
+                    if (t < 0.55)
+                    {
+                        double env = Envelope(t, 0.015, 0.52);
+                        left = env * (Math.Sin(2 * Math.PI * 523.25 * t) * 0.75 + Math.Sin(2 * Math.PI * 1046.50 * t) * 0.25) * 0.32;
+                    }
+                    else if (t >= 0.65 && t < 1.20)
+                    {
+                        double rt = t - 0.65;
+                        double env = Envelope(rt, 0.015, 0.52);
+                        right = env * (Math.Sin(2 * Math.PI * 659.25 * rt) * 0.75 + Math.Sin(2 * Math.PI * 1318.51 * rt) * 0.25) * 0.32;
+                    }
+                }
+
+                stereoSamples[i * 2] = (short)Math.Clamp(left * short.MaxValue, short.MinValue, short.MaxValue);
+                stereoSamples[i * 2 + 1] = (short)Math.Clamp(right * short.MaxValue, short.MinValue, short.MaxValue);
+            }
+        }
+
+        private static double Envelope(double t, double attack, double duration)
+        {
+            if (t < 0 || t >= duration) return 0;
+            double fadeIn = t < attack ? t / attack : 1.0;
+            double fadeOut = Math.Pow(1.0 - (t / duration), 1.8);
+            return fadeIn * fadeOut;
+        }
+
+        public int Read(byte[] buffer, int offset, int count)
+        {
+            int remainingSamples = stereoSamples.Length - position;
+            if (remainingSamples <= 0) return 0;
+            int samplesToCopy = Math.Min(count / 2, remainingSamples);
+            Buffer.BlockCopy(stereoSamples, position * 2, buffer, offset, samplesToCopy * 2);
+            position += samplesToCopy;
+            return samplesToCopy * 2;
+        }
+    }
+
+    [ComImport]
+    [Guid("f8679f50-850a-41cf-9c72-430f290290c8")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPolicyConfig
+    {
+        [PreserveSig] int GetMixFormat([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr ppFormat);
+        [PreserveSig] int GetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bDefault, IntPtr ppFormat);
+        [PreserveSig] int ResetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId);
+        [PreserveSig] int SetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr pEndpointFormat, IntPtr mixFormat);
+        [PreserveSig] int GetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bDefault, IntPtr pmftDefaultPeriod, IntPtr pmftMinimumPeriod);
+        [PreserveSig] int SetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr pmftPeriod);
+        [PreserveSig] int GetShareMode([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr pMode);
+        [PreserveSig] int SetShareMode([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr mode);
+        [PreserveSig] int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bFxStore, IntPtr key, IntPtr pv);
+        [PreserveSig] int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bFxStore, IntPtr key, IntPtr pv);
+        [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, Role eRole);
+        [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bVisible);
+    }
+
+    [ComImport]
+    [Guid("568b9108-44bf-40b4-9006-86afe5b5a620")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPolicyConfigVista
+    {
+        [PreserveSig] int GetMixFormat([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr ppFormat);
+        [PreserveSig] int GetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bDefault, IntPtr ppFormat);
+        [PreserveSig] int SetDeviceFormat([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr pEndpointFormat, IntPtr mixFormat);
+        [PreserveSig] int GetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bDefault, IntPtr pmftDefaultPeriod, IntPtr pmftMinimumPeriod);
+        [PreserveSig] int SetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr pmftPeriod);
+        [PreserveSig] int GetShareMode([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr pMode);
+        [PreserveSig] int SetShareMode([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, IntPtr mode);
+        [PreserveSig] int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bFxStore, IntPtr key, IntPtr pv);
+        [PreserveSig] int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bFxStore, IntPtr key, IntPtr pv);
+        [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, Role eRole);
+        [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int bVisible);
+    }
 }

@@ -20,7 +20,7 @@ For a portable copy, download **Portable.zip**, extract the entire archive, and 
 - **Mute:** checked and labeled **Muted** when active. Uncheck to restore sound.
 - **Favorite:** keeps an app near the top. Sorting waits until focus leaves the app cards to keep keyboard navigation stable. Black Desert Online and Discord are favorites by default.
 - **Find an app:** filters names as you type. Clear removes the search; **Favorites only** is a separate filter.
-- **Master output:** controls only the current Windows default multimedia playback device. The label follows device changes. Controls are disabled when no default device is available.
+- **Master output:** controls the current Windows default multimedia playback device. Use the **Output device** selector to change the system default playback device (for both multimedia and communications), and use **Test sound** or **Test left / right** to verify output and stereo speaker placement. Controls are disabled when no default device is available.
 - **Remember my volume changes:** off by default. When enabled, previously changed volume/mute settings are restored as new sessions appear. Turning it off stops restoration without deleting saved values. Checking it does not immediately overwrite connected sessions.
 
 Sessions with the same executable name are grouped across active playback devices. Changes apply to every session in the group. Displayed volume comes from the first session; mute is checked only if all grouped sessions are muted. **Different volumes** / **Some muted** describe mixed states. Moving the slider aligns session volumes.
