@@ -12,7 +12,7 @@ The release includes .NET. Requirements: Windows 10 22H2 (build 19045) or Window
 
 For a portable copy, download **Portable.zip**, extract the entire archive, and run `AppVolumeController.exe`. Keep all files together. GitHub's automatically generated Source code archives are for building the app, not installing it.
 
-**Unsigned beta:** Windows may show an unknown-publisher or SmartScreen warning. Use the official release page and decide whether you trust the file before running it. Do not disable Windows security protections. `SHA256SUMS.txt` allows comparison with the published files; it is not a digital signature. To calculate a downloaded file's hash in PowerShell, run `Get-FileHash -Algorithm SHA256 '.\downloaded-file.exe'`.
+**Unsigned release:** Windows may show an unknown-publisher or SmartScreen warning. Use the official release page and decide whether you trust the file before running it. Do not disable Windows security protections. `SHA256SUMS.txt` allows comparison with the published files; it is not a digital signature. To calculate a downloaded file's hash in PowerShell, run `Get-FileHash -Algorithm SHA256 '.\downloaded-file.exe'`.
 
 ## Mixer controls
 

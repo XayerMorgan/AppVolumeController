@@ -1,8 +1,9 @@
 APP VOLUME CONTROLLER - {{VERSION}}
-Public Windows beta
+Windows 1.0 Release
 
 Official downloads: https://github.com/XayerMorgan/AppVolumeController/releases
 User guide: https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/USER-GUIDE.md
+Release notes: https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/RELEASE-NOTES-1.0.0.md
 
 INSTALL
 1. Run AppVolumeController-{{VERSION}}-win-x64-Setup.exe.
@@ -15,7 +16,7 @@ and a working playback device. This package includes .NET and installs only
 for your Windows account; no administrator access or account signup is needed.
 It works offline after download. Windows on ARM has not been tested.
 
-This beta is unsigned. Windows may show an unknown-publisher or SmartScreen
+This release is unsigned. Windows may show an unknown-publisher or SmartScreen
 warning. Download from the official repository and decide whether you trust
 the release before running it. SHA256SUMS.txt lets you compare your download
 with the published copy; it is not a digital signature. Do not disable Windows
@@ -27,11 +28,12 @@ AppVolumeController.exe. Keep the extracted files together. The portable
 version uses the same preferences location as the installed app.
 
 TRY THESE THINGS
-- Play sound in two apps. They should appear within about three seconds.
-- Move each app's volume slider and toggle Mute. Verify the intended app changes.
-- Test master output separately; it affects the default Windows playback device.
-- Mark a favorite; try search and Favorites only.
-- Open Appearance; try light/dark/high contrast, accents, and larger text.
+- Play sound in two apps. They should appear within about three seconds with live signal meters.
+- Move each app's volume slider, click the 25%/50%/75%/100% quick presets, and toggle Mute.
+- Switch the Output device dropdown in Master output to change the Windows default playback device.
+- Click Test sound and Test left / right to verify audio playback and stereo channels.
+- Mark a favorite; try search, Favorites only, All 100%, and Unmute all.
+- Open Appearance; try the 8 themes (including Steam Deck, Cyber Neon, Emerald Night, Warm Cream), 10+ accents, and larger text.
 - Use Tab, arrow keys, and Space to operate the controls.
 - Open Help with F1 and check that the guide works while offline.
 - Close and reopen the app. Check that favorites and appearance are retained.

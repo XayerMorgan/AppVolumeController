@@ -17,7 +17,7 @@ A native Windows volume mixer for balancing games, voice chat, browsers, and oth
 
 Requires **Windows 10 22H2 (build 19045) or Windows 11**, with an x64-compatible PC and a playback device. Intel/AMD x64 is tested; Windows on ARM is unverified. The installer includes .NET and installs for your account without administrator access. No login is required.
 
-**Unsigned beta:** Windows may display an unknown-publisher or SmartScreen warning. Download only from the official release page and decide whether you trust the release before running it. SHA-256 checksums are included; they are not a digital signature.
+**Unsigned release:** Windows may display an unknown-publisher or SmartScreen warning. Download only from the official release page and decide whether you trust the release before running it. SHA-256 checksums are included; they are not a digital signature.
 
 Prefer no installer? Download **Portable.zip**, extract the entire archive, and run `AppVolumeController.exe`. Keep the files together. GitHub's **Source code** ZIP/TAR archives are for developers and do not contain a ready-to-run app.
 
@@ -40,6 +40,7 @@ Screenshots use sample applications and values, not a user's live audio sessions
 
 Choose **Help** or press **F1** in the mixer to open the included offline `HELP.html` in your browser. The Start menu also contains a **User help** shortcut.
 
+- [1.0.0 release notes](docs/RELEASE-NOTES-1.0.0.md)
 - [User guide and troubleshooting](docs/USER-GUIDE.md)
 - [Testing checklist](docs/TESTING.txt)
 - [Release history](CHANGELOG.md)
@@ -70,7 +71,7 @@ See [development and release instructions](docs/DEVELOPMENT.md) for verification
 
 Local checks cover palette contrast, preferences, UI Automation labels, keyboard navigation, search, large-text layouts, audio controls on a silent test session, and installer install/reinstall/uninstall behavior. GitHub Actions builds on Windows and checks palettes and preference compatibility without requiring audio hardware.
 
-Hands-on Narrator/NVDA use, physical device unplug/replug, multi-monitor DPI transitions, and wider hardware coverage still need testing. This is a beta, not a claim of complete accessibility conformance.
+Hands-on Narrator/NVDA use, physical device unplug/replug, multi-monitor DPI transitions, and wider hardware coverage welcome ongoing community feedback. Automated checks do not constitute formal accessibility certification.
 
 ## License
 
