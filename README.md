@@ -4,13 +4,13 @@
 
 A native Windows volume mixer for balancing games, voice chat, browsers, and other apps. Set per-app volume and mute, keep favorites close, and choose a readable theme that suits you.
 
-**[Download the public beta](https://github.com/XayerMorgan/AppVolumeController/releases/tag/v0.1.0-beta.2)** · **[User guide](docs/USER-GUIDE.md)** · **[Report a problem](https://github.com/XayerMorgan/AppVolumeController/issues/new/choose)**
+**[Download v1.0.0](https://github.com/XayerMorgan/AppVolumeController/releases/tag/v1.0.0)** · **[User guide](docs/USER-GUIDE.md)** · **[Report a problem](https://github.com/XayerMorgan/AppVolumeController/issues/new/choose)**
 
 ![App volume mixer in dark mode, showing sample applications](docs/images/mixer-dark.png)
 
 ## Install and start
 
-1. Open [Releases](https://github.com/XayerMorgan/AppVolumeController/releases) and download **AppVolumeController-0.1.0-beta.2-win-x64-Setup.exe**.
+1. Open [Releases](https://github.com/XayerMorgan/AppVolumeController/releases) and download **AppVolumeController-1.0.0-win-x64-Setup.exe**.
 2. Run it and follow the installer. A desktop shortcut is optional.
 3. Open **App Volume Controller** from the Start menu.
 4. Play some audio in an app, then adjust its slider. Apps appear automatically; **Rescan** checks immediately.
@@ -23,11 +23,11 @@ Prefer no installer? Download **Portable.zip**, extract the entire archive, and 
 
 ## What it does
 
-- Adjust volume and mute for each application, including grouped sessions across active playback devices.
-- Find apps with search, mark favorites, and filter to favorites only.
-- Control the Windows default multimedia playback device through Master output.
+- Adjust volume and mute for each application, including grouped sessions across active playback devices, with live VU peak level meters and quick-duck presets (`25%`, `50%`, `75%`, `100%`).
+- Switch your Windows default playback device (for multimedia and voice chat) and play built-in harmonic chime or left/right stereo test sounds directly from the Master output deck.
+- Find apps with search, mark favorites, filter to favorites only, or reset/unmute all apps with one click.
 - Optionally restore volume/mute changes when apps create new audio sessions.
-- Choose system, light, dark, or high contrast themes, preset/custom accents, and text sizes up to 200%.
+- Choose from 8 studio and gaming themes (`System`, `Light`, `Warm Cream`, `Dark`, `Steam Deck`, `Cyber Neon`, `Emerald Night`, `High contrast`), 10 preset accent colors (`Teal`, `Blue`, `Ice`, `Violet`, `Magenta`, `Crimson`, `Orange`, `Amber`, `Lime`, `Emerald`) or custom hex (`#RRGGBB`), and text sizes up to 200%.
 - Navigate with the keyboard using visible focus and application-specific screen-reader labels.
 
 There is no background service, startup task, telemetry, or automatic updater. Preferences stay on your PC. Microphones and exclusive-mode audio are outside the app's scope.

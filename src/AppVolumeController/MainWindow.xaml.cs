@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
     private readonly Preferences preferences;
     private readonly bool preview;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private readonly DispatcherTimer meterTimer = new() { Interval = TimeSpan.FromMilliseconds(220) };
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private HashSet<string> previous = new();
     private bool syncing;
@@ -48,10 +50,14 @@ public partial class MainWindow : Window
             if (Mouse.Captured == null && !DeviceSelector.IsDropDownOpen && DateTime.UtcNow - lastKeyboardAdjustment > TimeSpan.FromMilliseconds(800))
                 Refresh();
         };
+        meterTimer.Tick += (_, _) =>
+        {
+            if (!syncing && !preview) UpdateLiveMeters();
+        };
         saveTimer.Tick += (_, _) => { saveTimer.Stop(); Save(); };
         AppList.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(new Action(() => { if (!AppList.IsKeyboardFocusWithin) Sort(); }));
-        if (!preview) timer.Start();
-        Closed += (_, _) => { timer.Stop(); if (saveTimer.IsEnabled) { saveTimer.Stop(); Save(); } audio?.Dispose(); };
+        if (!preview) { timer.Start(); meterTimer.Start(); }
+        Closed += (_, _) => { timer.Stop(); meterTimer.Stop(); if (saveTimer.IsEnabled) { saveTimer.Stop(); Save(); } audio?.Dispose(); };
     }
 
     private bool MatchesFilter(object value) => value is AppRow row &&
@@ -88,7 +94,8 @@ public partial class MainWindow : Window
                 row.Sessions = sessions;
                 try
                 {
-                    row.Sync((int)Math.Round(first.Control.SimpleAudioVolume.Volume * 100), sessions.All(s => s.Control.SimpleAudioVolume.Mute));
+                    int peak = GetGroupPeak(sessions);
+                    row.Sync((int)Math.Round(first.Control.SimpleAudioVolume.Volume * 100), sessions.All(s => s.Control.SimpleAudioVolume.Mute), peak);
                     bool mixedVolume = sessions.Any(s => Math.Abs(s.Control.SimpleAudioVolume.Volume * 100 - row.Volume) > 1);
                     bool mixedMute = !row.Muted && sessions.Any(s => s.Control.SimpleAudioVolume.Mute);
                     row.Detail = sessions.Count == 1 ? "1 audio session" : $"{sessions.Count} audio sessions";
@@ -117,8 +124,15 @@ public partial class MainWindow : Window
                 MasterSlider.Value = Math.Round(audio.Master.AudioEndpointVolume.MasterVolumeLevelScalar * 100);
                 MasterMute.IsChecked = audio.Master.AudioEndpointVolume.Mute;
                 MasterValue.Text = $"{MasterSlider.Value:0}%";
+                UpdateMasterMeter();
             }
-            else { MasterSlider.Value = 0; MasterMute.IsChecked = false; MasterValue.Text = "—"; }
+            else
+            {
+                MasterSlider.Value = 0;
+                MasterMute.IsChecked = false;
+                MasterValue.Text = "—";
+                SetMasterPeak(0);
+            }
             UpdateListState();
             SetStatus(saveError ?? (audio.Error == null
                 ? (announce ? "Audio sessions refreshed. Listening for new apps." : "All playback devices · Refreshes automatically every 3 seconds")
@@ -127,6 +141,50 @@ public partial class MainWindow : Window
         }
         catch (Exception e) { SetStatus("Unable to refresh audio. Rescan to try again.", true); Status.ToolTip = e.Message; }
         finally { syncing = false; }
+    }
+
+    private void UpdateLiveMeters()
+    {
+        if (audio == null) return;
+        UpdateMasterMeter();
+        foreach (var row in Rows)
+        {
+            if (row.Sessions.Count == 0) continue;
+            row.Peak = GetGroupPeak(row.Sessions);
+        }
+    }
+
+    private void UpdateMasterMeter()
+    {
+        if (audio?.Master == null) { SetMasterPeak(0); return; }
+        try
+        {
+            int peak = (int)Math.Round(Math.Clamp(audio.Master.AudioMeterInformation.MasterPeakValue * 100f, 0f, 100f));
+            SetMasterPeak(peak);
+        }
+        catch { SetMasterPeak(0); }
+    }
+
+    private void SetMasterPeak(int peak)
+    {
+        peak = Math.Clamp(peak, 0, 100);
+        if (MasterPeakBar != null) MasterPeakBar.Value = peak;
+        if (MasterPeakText != null) MasterPeakText.Text = MasterMute?.IsChecked == true ? "Muted" : $"Signal · {peak}% peak";
+    }
+
+    private static int GetGroupPeak(IEnumerable<SessionInfo> sessions)
+    {
+        float max = 0f;
+        foreach (var s in sessions)
+        {
+            try
+            {
+                float val = s.Control.AudioMeterInformation.MasterPeakValue;
+                if (val > max) max = val;
+            }
+            catch { }
+        }
+        return (int)Math.Round(Math.Clamp(max * 100f, 0f, 100f));
     }
 
     private void SyncOutputDevices(IReadOnlyList<OutputDeviceInfo> latest)
@@ -208,6 +266,11 @@ public partial class MainWindow : Window
     {
         int count = VisibleRows.Cast<AppRow>().Count();
         AppCount.Text = count == Rows.Count ? $"{count} connected" : $"{count} of {Rows.Count} shown";
+        if (HeaderMixSummary != null)
+        {
+            int deviceCount = Math.Max(OutputDevices.Count, 1);
+            HeaderMixSummary.Text = $"{deviceCount} output{(deviceCount == 1 ? "" : "s")} · {Rows.Count} app{(Rows.Count == 1 ? "" : "s")} active";
+        }
         Empty.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyTitle.Text = Rows.Count == 0 ? "No audio sessions yet" : "No matching apps";
         EmptyDescription.Text = Rows.Count == 0 ? "Play some audio in an app, then rescan. Apps will also appear automatically."
@@ -274,6 +337,7 @@ public partial class MainWindow : Window
         string description = kind == TestSoundKind.StereoLeftRight ? "left and right stereo test" : "test sound";
         if (preview)
         {
+            SetMasterPeak(68);
             SetStatus($"Preview · Playing {description} on {targetName}", true);
             return;
         }
@@ -288,6 +352,30 @@ public partial class MainWindow : Window
             SetStatus("Could not play test sound. Check your output device and mute state.", true);
             Status.ToolTip = ex.Message;
         }
+    }
+
+    private void MasterPresetClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && int.TryParse(tag, CultureInfo.InvariantCulture, out int preset))
+            MasterSlider.Value = Math.Clamp(preset, 0, 100);
+    }
+
+    private void AppPresetClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag, DataContext: AppRow row } && int.TryParse(tag, CultureInfo.InvariantCulture, out int preset))
+            row.Volume = Math.Clamp(preset, 0, 100);
+    }
+
+    private void ResetAllVolumesClick(object sender, RoutedEventArgs e)
+    {
+        foreach (var row in Rows) row.Volume = 100;
+        SetStatus("All connected applications set to 100% volume.", true);
+    }
+
+    private void UnmuteAllAppsClick(object sender, RoutedEventArgs e)
+    {
+        foreach (var row in Rows) row.Muted = false;
+        SetStatus("All connected applications unmuted.", true);
     }
 
     private void RefreshClick(object sender, RoutedEventArgs e) => Refresh(true);
@@ -351,7 +439,11 @@ public partial class MainWindow : Window
     }
     private void MasterMuteClick(object sender, RoutedEventArgs e)
     {
-        try { if (audio?.Master != null) audio.Master.AudioEndpointVolume.Mute = MasterMute.IsChecked == true; }
+        try
+        {
+            if (audio?.Master != null) audio.Master.AudioEndpointVolume.Mute = MasterMute.IsChecked == true;
+            UpdateMasterMeter();
+        }
         catch (Exception ex) { SetStatus("Could not change output mute. Rescan to reconnect.", true); Status.ToolTip = ex.Message; }
     }
 
@@ -361,7 +453,16 @@ public partial class MainWindow : Window
         try
         {
             Rows.Clear();
-            foreach (var row in rows) { row.Changed = Change; Rows.Add(row); }
+            int index = 0;
+            int[] samplePeaks = { 38, 64, 0 };
+            foreach (var row in rows)
+            {
+                row.Changed = Change;
+                if (row.Peak == 0 && !row.Muted && index < samplePeaks.Length)
+                    row.Peak = samplePeaks[index];
+                index++;
+                Rows.Add(row);
+            }
             var devices = (previewDevices ?? new[]
             {
                 new OutputDeviceInfo("preview-speakers", "Speakers", true),
@@ -374,6 +475,7 @@ public partial class MainWindow : Window
             DeviceName.Text = active != null ? $"{active.Name} · Preview output" : "Speakers · Preview output";
             MasterSlider.Value = 72;
             MasterValue.Text = "72%";
+            SetMasterPeak(54);
             Sort(); UpdateListState();
             SetStatus("Preview · No audio settings are changed");
         }

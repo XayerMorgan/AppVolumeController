@@ -31,8 +31,8 @@ Sessions update about every three seconds. Quiet but unexpired sessions remain a
 
 Open **Appearance** or press **Ctrl+,**.
 
-- **System / Light / Dark / High contrast:** System follows the Windows app theme. Active Windows high contrast takes priority and uses system colors.
-- **Teal / Blue / Violet / Amber / Custom:** a custom color uses `#RRGGBB`, such as `#14B8A6`. The displayed shade is adjusted for contrast while the requested color remains saved. The preview shows the effective shade and card contrast.
+- **System / Light / Warm Cream / Dark / Steam Deck / Cyber Neon / Emerald Night / High contrast:** System follows the Windows app theme. Active Windows high contrast takes priority and uses system colors.
+- **Teal / Blue / Ice / Violet / Magenta / Crimson / Orange / Amber / Lime / Emerald / Custom:** a custom color uses `#RRGGBB`, such as `#14B8A6`. The displayed shade is adjusted for contrast while the requested color remains saved. The preview shows the effective shade and card contrast.
 - **100% / 125% / 150% / 200% text:** applies in addition to Windows display scaling. Content wraps and scrolls as text grows.
 
 Changes preview immediately. **Save changes** persists them; **Cancel**, **Escape**, or closing the dialog restores the previous appearance. **Reset appearance** previews defaults; save to keep the reset. Favorites and audio settings are unaffected.

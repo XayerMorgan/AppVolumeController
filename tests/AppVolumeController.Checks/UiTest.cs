@@ -110,6 +110,14 @@ internal static class UiTest
 
             ThemeService.Apply(new() { Theme = "Light", Accent = "Blue" });
             Capture(window, output, "mixer-light.png");
+            ThemeService.Apply(new() { Theme = "Steam Deck", Accent = "Crimson" });
+            Capture(window, output, "mixer-steam-deck-crimson.png");
+            ThemeService.Apply(new() { Theme = "Cyber Neon", Accent = "Magenta" });
+            Capture(window, output, "mixer-cyber-neon-magenta.png");
+            ThemeService.Apply(new() { Theme = "Emerald Night", Accent = "Emerald" });
+            Capture(window, output, "mixer-emerald-night.png");
+            ThemeService.Apply(new() { Theme = "Warm Cream", Accent = "Amber" });
+            Capture(window, output, "mixer-warm-cream.png");
             ThemeService.Apply(new() { Theme = "High contrast" });
             Capture(window, output, "mixer-high-contrast.png");
             ThemeService.Apply(new() { Theme = "Dark", TextScale = 2 });
@@ -176,8 +184,9 @@ internal static class UiTest
     private static void CheckPalettes(Action<bool, string> assert)
     {
         int checkedPalettes = 0;
-        foreach (string theme in new[] { "Light", "Dark", "High contrast" })
-        foreach (string accent in new[] { "Teal", "Blue", "Violet", "Amber", "Custom" })
+        var allAccents = AppearancePreference.PresetAccents.Concat(new[] { "Custom" }).ToArray();
+        foreach (string theme in AppearancePreference.ValidThemes.Where(t => t != "System"))
+        foreach (string accent in allAccents)
         foreach (string custom in new[] { "#FFFFFF", "#000000", "#888888", "#FF0000", "#00FF00", "#0000FF" })
         {
             var p = ThemeService.CreatePalette(new() { Theme = theme, Accent = accent, CustomAccent = custom });
