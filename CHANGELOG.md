@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Refined Native & Studio Console Redesign
+
+- Added two switchable mixer layouts via the title bar and Appearance settings: **List (Refined Native)** with compact one-line rows and live signal glow behind each fader, and **Console (Studio strips)** with horizontal hardware channel strips, vertical metal-cap faders, and a glowing rotary master knob.
+- Added the **Studio** dark-glass theme, refined the **Dark** theme token ladder (`Surface0`–`Surface4`, `Text3`, `LineStrong`, `SignalLow/Mid/Hot`), and verified WCAG 4.5:1 text and 3:1 control contrast across all 528 combinations.
+- Upgraded metering to custom 30 fps stereo WASAPI `LedMeter` controls with instant attack, dB-linear release, 1.2 s peak-hold ticks, calm standby state, and automatic pause when minimized.
+- Added high-resolution (64 px) `IShellItemImageFactory` icon loading and contrast-clamped dominant app tint extraction for per-app faders, icon glows, and strip stripes.
+- Replaced per-row preset pills with a shared **Quick set** flyout (`⋯`, right-click, `Shift+F10`) plus `1`–`4` keyboard shortcuts, added an `All / Favorites / Playing` segmented filter, and moved `Rescan`, `Appearance`, and `Help` into a custom `WindowChrome` title bar.
+- Added Windows 11 22H2+ DWM **Mica** backdrop support (`Mica | Solid` preference) with automatic solid fallback on Windows 10 and in High contrast, plus `ClientAreaAnimation` reduced-motion support.
+
 ## 1.0.0 — Studio & Steam 1.0 Release
 
 - Added output playback device selection in Master output to switch the Windows system default playback device across Multimedia, Console, and Communications roles.

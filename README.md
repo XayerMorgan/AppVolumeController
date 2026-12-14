@@ -1,4 +1,4 @@
-<p align="center"><img src="src/AppVolumeController/Assets/speaker.png" width="80" height="80" alt="App Volume Controller speaker icon"></p>
+<p align="center"><img src="src/AppVolumeController/Assets/studio-emblem.png" width="80" height="80" alt="App Volume Controller emblem"></p>
 
 # App Volume Controller
 
