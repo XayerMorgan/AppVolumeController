@@ -4,11 +4,10 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using AppVolumeController.Models;
 using AppVolumeController.Services;
@@ -17,52 +16,195 @@ namespace AppVolumeController;
 
 public partial class MainWindow : Window
 {
-    private static readonly Dictionary<string, ImageSource?> iconCache = new(StringComparer.OrdinalIgnoreCase);
-
     public ObservableCollection<AppRow> Rows { get; } = new();
     public ObservableCollection<OutputDeviceInfo> OutputDevices { get; } = new();
     public ICollectionView VisibleRows { get; }
+
     private readonly AudioService? audio;
     private readonly Preferences preferences;
     private readonly bool preview;
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(3) };
-    private readonly DispatcherTimer meterTimer = new() { Interval = TimeSpan.FromMilliseconds(220) };
+    private readonly DispatcherTimer meterTimer;
     private readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromMilliseconds(450) };
+
     private HashSet<string> previous = new();
     private bool syncing;
     private DateTime lastKeyboardAdjustment;
+    private DateTime lastMeterTick = DateTime.UtcNow;
     private string? saveError;
+
+    // Master meter ballistics state
+    private double masterPeakL, masterPeakR, masterHoldL, masterHoldR;
+    private double masterHoldTimerL, masterHoldTimerR;
+
+    // Quick-set flyout target
+    private AppRow? quickSetTarget;
+
+    // Rotary knob vertical drag state
+    private bool draggingKnob;
+    private double knobDragStartY;
+    private double knobDragStartValue;
 
     public MainWindow(Preferences? preferences = null, bool preview = false)
     {
         this.preferences = preferences ?? Preferences.Load();
         this.preview = preview;
         if (!preview) audio = new();
+
         VisibleRows = CollectionViewSource.GetDefaultView(Rows);
         VisibleRows.Filter = MatchesFilter;
+
+        meterTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Render, OnMeterTick, Dispatcher);
+        meterTimer.Stop();
+
         InitializeComponent();
-        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 16);
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width - 16);
         DataContext = this;
         Remember.IsChecked = this.preferences.RememberVolumes;
-        Loaded += (_, _) => { if (!preview) Refresh(); };
+
+        ApplyViewMode();
+        ThemeService.Changed += OnThemeChanged;
+        SourceInitialized += (_, _) => ApplyWindowBackdrop();
+        StateChanged += (_, _) => OnWindowStateChanged();
+
+        Loaded += (_, _) =>
+        {
+            ApplyWindowBackdrop();
+            UpdateResponsiveLayout();
+            if (!preview) Refresh();
+        };
+
         timer.Tick += (_, _) =>
         {
-            if (Mouse.Captured == null && !DeviceSelector.IsDropDownOpen && DateTime.UtcNow - lastKeyboardAdjustment > TimeSpan.FromMilliseconds(800))
+            if (Mouse.Captured == null && !DeviceSelector.IsDropDownOpen && !QuickSetPopup.IsOpen &&
+                DateTime.UtcNow - lastKeyboardAdjustment > TimeSpan.FromMilliseconds(800))
                 Refresh();
         };
-        meterTimer.Tick += (_, _) =>
-        {
-            if (!syncing && !preview) UpdateLiveMeters();
-        };
+
         saveTimer.Tick += (_, _) => { saveTimer.Stop(); Save(); };
-        AppList.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(new Action(() => { if (!AppList.IsKeyboardFocusWithin) Sort(); }));
-        if (!preview) { timer.Start(); meterTimer.Start(); }
-        Closed += (_, _) => { timer.Stop(); meterTimer.Stop(); if (saveTimer.IsEnabled) { saveTimer.Stop(); Save(); } audio?.Dispose(); };
+        AppList.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(new Action(() => { if (!IsAppsListFocused()) Sort(); }));
+        ConsoleAppList.LostKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(new Action(() => { if (!IsAppsListFocused()) Sort(); }));
+
+        if (!preview)
+        {
+            timer.Start();
+            meterTimer.Start();
+        }
+
+        Closed += (_, _) =>
+        {
+            ThemeService.Changed -= OnThemeChanged;
+            timer.Stop();
+            meterTimer.Stop();
+            if (saveTimer.IsEnabled) { saveTimer.Stop(); Save(); }
+            audio?.Dispose();
+        };
     }
 
-    private bool MatchesFilter(object value) => value is AppRow row &&
-        (FavoritesOnly?.IsChecked != true || row.Favorite) &&
-        row.Name.Contains(SearchBox?.Text.Trim() ?? "", StringComparison.CurrentCultureIgnoreCase);
+    private bool IsAppsListFocused() => AppList.IsKeyboardFocusWithin || ConsoleAppList.IsKeyboardFocusWithin;
+
+    private void OnThemeChanged()
+    {
+        foreach (var row in Rows) row.RefreshTintBrushes();
+        ApplyViewMode();
+        ApplyWindowBackdrop();
+        UpdateResponsiveLayout();
+    }
+
+    private void ApplyWindowBackdrop()
+    {
+        bool requestMica = string.Equals(ThemeService.Current.Backdrop, "Mica", StringComparison.OrdinalIgnoreCase);
+        BackdropService.Apply(this, ThemeService.IsCurrentThemeDark, requestMica, preview);
+    }
+
+    private void OnWindowStateChanged()
+    {
+        if (preview) return;
+        if (WindowState == WindowState.Minimized)
+        {
+            meterTimer.Stop();
+        }
+        else if (!meterTimer.IsEnabled)
+        {
+            lastMeterTick = DateTime.UtcNow;
+            meterTimer.Start();
+        }
+    }
+
+    private void WindowSizeChanged(object sender, SizeChangedEventArgs e) => UpdateResponsiveLayout();
+
+    private void UpdateResponsiveLayout()
+    {
+        if (WorkspaceGrid == null) return;
+        bool twoColumn = ActualWidth >= 980 && ThemeService.Current.TextScale < 1.75;
+        if (twoColumn)
+        {
+            MasterColumn.Width = new GridLength(324);
+            GutterColumn.Width = new GridLength(16);
+            AppsColumn.Width = new GridLength(1, GridUnitType.Star);
+            Grid.SetColumn(MasterPanel, 0);
+            Grid.SetRow(MasterPanel, 0);
+            Grid.SetColumnSpan(MasterPanel, 1);
+            Grid.SetColumn(AppsCard, 2);
+            Grid.SetRow(AppsCard, 0);
+            Grid.SetColumnSpan(AppsCard, 1);
+            MasterPanel.Margin = new Thickness(0);
+            OutputDevicesCard.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            MasterColumn.Width = new GridLength(1, GridUnitType.Star);
+            GutterColumn.Width = new GridLength(0);
+            AppsColumn.Width = new GridLength(0);
+            Grid.SetColumn(MasterPanel, 0);
+            Grid.SetRow(MasterPanel, 0);
+            Grid.SetColumnSpan(MasterPanel, 3);
+            Grid.SetColumn(AppsCard, 0);
+            Grid.SetRow(AppsCard, 1);
+            Grid.SetColumnSpan(AppsCard, 3);
+            MasterPanel.Margin = new Thickness(0, 0, 0, 14);
+            OutputDevicesCard.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    public void ApplyViewMode()
+    {
+        if (AppList == null || ConsoleScroll == null) return;
+        bool isConsole = string.Equals(ThemeService.Current.View, "Console", StringComparison.OrdinalIgnoreCase);
+
+        if (ViewListRadio != null) ViewListRadio.IsChecked = !isConsole;
+        if (ViewConsoleRadio != null) ViewConsoleRadio.IsChecked = isConsole;
+
+        TitleBrandText.Text = isConsole ? "App Volume Studio" : "App Volume";
+        AppsHeading.Text = isConsole ? "Channels" : "Apps";
+
+        AppList.Visibility = isConsole ? Visibility.Collapsed : Visibility.Visible;
+        ConsoleScroll.Visibility = isConsole ? Visibility.Visible : Visibility.Collapsed;
+
+        ConsoleMasterHeader.Visibility = isConsole ? Visibility.Visible : Visibility.Collapsed;
+        ConsoleKnobZone.Visibility = isConsole ? Visibility.Visible : Visibility.Collapsed;
+        ListMasterControls.Visibility = isConsole ? Visibility.Collapsed : Visibility.Visible;
+        MasterPresetBar.Visibility = isConsole ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ViewToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioButton { Tag: string view }) return;
+        preferences.Appearance.View = view;
+        ThemeService.Current.View = view;
+        ApplyViewMode();
+        Save();
+    }
+
+    private bool MatchesFilter(object value)
+    {
+        if (value is not AppRow row) return false;
+        if (FavoritesOnly?.IsChecked == true && !row.Favorite) return false;
+        if (FilterPlaying?.IsChecked == true && !row.IsPlaying) return false;
+        string query = SearchBox?.Text.Trim() ?? "";
+        return string.IsNullOrEmpty(query) || row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+    }
 
     private void Refresh(bool announce = false)
     {
@@ -84,26 +226,31 @@ public partial class MainWindow : Window
                             if (pref.Muted.HasValue) session.Control.SimpleAudioVolume.Mute = pref.Muted.Value;
                         }
                         catch { }
+
                 var row = Rows.FirstOrDefault(r => r.Key == group.Key);
                 if (row == null)
                 {
-                    row = new() { Key = group.Key, Name = first.Name, Icon = GetIcon(first.Path), Favorite = pref.Favorite };
+                    var (icon, rawTint) = IconService.GetIconAndTint(first.Path, group.Key);
+                    row = new() { Key = group.Key, Name = first.Name, Icon = icon, RawTint = rawTint, Favorite = pref.Favorite };
+                    row.RefreshTintBrushes();
                     row.Changed = Change;
                     Rows.Add(row);
                 }
                 row.Sessions = sessions;
                 try
                 {
-                    int peak = GetGroupPeak(sessions);
+                    var (peakL, peakR) = GetGroupPeakStereo(sessions);
+                    int peak = (int)Math.Round(Math.Clamp(Math.Max(peakL, peakR) * 100f, 0f, 100f));
                     row.Sync((int)Math.Round(first.Control.SimpleAudioVolume.Volume * 100), sessions.All(s => s.Control.SimpleAudioVolume.Mute), peak);
                     bool mixedVolume = sessions.Any(s => Math.Abs(s.Control.SimpleAudioVolume.Volume * 100 - row.Volume) > 1);
                     bool mixedMute = !row.Muted && sessions.Any(s => s.Control.SimpleAudioVolume.Mute);
-                    row.Detail = sessions.Count == 1 ? "1 audio session" : $"{sessions.Count} audio sessions";
-                    if (mixedVolume) row.Detail += " · Different volumes";
+                    row.Detail = sessions.Count == 1 ? "1 session" : $"{sessions.Count} sessions";
+                    if (mixedVolume) row.Detail += " · Mixed";
                     if (mixedMute) row.Detail += " · Some muted";
                 }
-                catch { row.Detail = "Session reconnecting…"; }
+                catch { row.Detail = "Reconnecting…"; }
             }
+
             var keys = audio.Sessions.Select(s => s.Key).ToHashSet();
             foreach (var row in Rows.Where(r => !keys.Contains(r.Key)).ToList())
             {
@@ -115,7 +262,7 @@ public partial class MainWindow : Window
 
             SyncOutputDevices(audio.OutputDevices);
             bool hasOutput = audio.Master != null;
-            MasterSlider.IsEnabled = MasterMute.IsEnabled = hasOutput;
+            MasterSlider.IsEnabled = MasterKnobSlider.IsEnabled = MasterMute.IsEnabled = hasOutput;
             DeviceSelector.IsEnabled = OutputDevices.Count > 0;
             TestChimeButton.IsEnabled = TestStereoButton.IsEnabled = hasOutput || OutputDevices.Count > 0;
             DeviceName.Text = audio.Master?.FriendlyName ?? "No default playback device";
@@ -123,19 +270,22 @@ public partial class MainWindow : Window
             {
                 MasterSlider.Value = Math.Round(audio.Master.AudioEndpointVolume.MasterVolumeLevelScalar * 100);
                 MasterMute.IsChecked = audio.Master.AudioEndpointVolume.Mute;
+                MasterKnobSlider.Tag = MasterMute.IsChecked == true;
                 MasterValue.Text = $"{MasterSlider.Value:0}%";
-                UpdateMasterMeter();
+                UpdateMasterMeter(0.033);
             }
             else
             {
                 MasterSlider.Value = 0;
                 MasterMute.IsChecked = false;
+                MasterKnobSlider.Tag = false;
                 MasterValue.Text = "—";
-                SetMasterPeak(0);
+                SetMasterPeak(0, 0);
             }
+
             UpdateListState();
             SetStatus(saveError ?? (audio.Error == null
-                ? (announce ? "Audio sessions refreshed. Listening for new apps." : "All playback devices · Refreshes automatically every 3 seconds")
+                ? (announce ? "Audio sessions refreshed." : "Refreshing every 3 s · F5 rescan · Ctrl+F search")
                 : "Some audio devices are unavailable. Check your output connection, then rescan."), announce || audio.Error != null);
             Status.ToolTip = saveError ?? audio.Error;
         }
@@ -143,48 +293,109 @@ public partial class MainWindow : Window
         finally { syncing = false; }
     }
 
-    private void UpdateLiveMeters()
+    private void OnMeterTick(object? sender, EventArgs e)
     {
-        if (audio == null) return;
-        UpdateMasterMeter();
+        if (syncing || preview || audio == null) return;
+        var now = DateTime.UtcNow;
+        double dt = Math.Clamp((now - lastMeterTick).TotalSeconds, 0.01, 0.25);
+        lastMeterTick = now;
+
+        UpdateMasterMeter(dt);
         foreach (var row in Rows)
         {
             if (row.Sessions.Count == 0) continue;
-            row.Peak = GetGroupPeak(row.Sessions);
+            var (l, r) = GetGroupPeakStereo(row.Sessions);
+            row.UpdateBallistics(l, r, dt);
         }
     }
 
-    private void UpdateMasterMeter()
+    private void UpdateMasterMeter(double dt)
     {
-        if (audio?.Master == null) { SetMasterPeak(0); return; }
+        if (audio?.Master == null) { SetMasterPeak(0, 0); return; }
         try
         {
-            int peak = (int)Math.Round(Math.Clamp(audio.Master.AudioMeterInformation.MasterPeakValue * 100f, 0f, 100f));
-            SetMasterPeak(peak);
+            var meter = audio.Master.AudioMeterInformation;
+            float l, r;
+            if (meter.PeakValues.Count >= 2) { l = meter.PeakValues[0]; r = meter.PeakValues[1]; }
+            else { l = r = meter.MasterPeakValue; }
+
+            ApplyMasterBallistics(l, r, dt);
         }
-        catch { SetMasterPeak(0); }
+        catch { SetMasterPeak(0, 0); }
     }
 
-    private void SetMasterPeak(int peak)
+    private void ApplyMasterBallistics(float rawL, float rawR, double dt)
     {
-        peak = Math.Clamp(peak, 0, 100);
-        if (MasterPeakBar != null) MasterPeakBar.Value = peak;
-        if (MasterPeakText != null) MasterPeakText.Text = MasterMute?.IsChecked == true ? "Muted" : $"Signal · {peak}% peak";
+        double normL = AppRow.LinearToNormalizedDb(rawL);
+        double normR = AppRow.LinearToNormalizedDb(rawR);
+
+        double releaseStep = (20.0 / 60.0) * dt;
+        double holdDecayStep = (26.0 / 60.0) * dt;
+
+        masterPeakL = normL >= masterPeakL ? normL : Math.Max(0.0, masterPeakL - releaseStep);
+        masterPeakR = normR >= masterPeakR ? normR : Math.Max(0.0, masterPeakR - releaseStep);
+
+        if (masterPeakL >= masterHoldL) { masterHoldL = masterPeakL; masterHoldTimerL = 1.2; }
+        else if (masterHoldTimerL > 0) masterHoldTimerL -= dt;
+        else masterHoldL = Math.Max(masterPeakL, masterHoldL - holdDecayStep);
+
+        if (masterPeakR >= masterHoldR) { masterHoldR = masterPeakR; masterHoldTimerR = 1.2; }
+        else if (masterHoldTimerR > 0) masterHoldTimerR -= dt;
+        else masterHoldR = Math.Max(masterPeakR, masterHoldR - holdDecayStep);
+
+        PushMasterMeterUi();
     }
 
-    private static int GetGroupPeak(IEnumerable<SessionInfo> sessions)
+    private void SetMasterPeak(double normL, double normR)
     {
-        float max = 0f;
+        masterPeakL = Math.Clamp(normL, 0.0, 1.0);
+        masterPeakR = Math.Clamp(normR, 0.0, 1.0);
+        masterHoldL = Math.Max(masterPeakL, masterPeakL > 0 ? Math.Min(1.0, masterPeakL + 0.06) : 0);
+        masterHoldR = Math.Max(masterPeakR, masterPeakR > 0 ? Math.Min(1.0, masterPeakR + 0.06) : 0);
+        PushMasterMeterUi();
+    }
+
+    private void PushMasterMeterUi()
+    {
+        bool muted = MasterMute?.IsChecked == true;
+        int pct = (int)Math.Round(Math.Max(masterPeakL, masterPeakR) * 100.0);
+        if (MasterPeakBar != null) MasterPeakBar.Value = pct;
+        if (MasterLedMeter != null)
+        {
+            MasterLedMeter.IsMuted = muted;
+            MasterLedMeter.PeakL = masterPeakL;
+            MasterLedMeter.PeakR = masterPeakR;
+            MasterLedMeter.HoldL = masterHoldL;
+            MasterLedMeter.HoldR = masterHoldR;
+        }
+        if (MasterPeakText != null)
+        {
+            MasterPeakText.Text = muted ? "Muted" : pct >= 3 ? "Signal" : "Standby";
+        }
+        if (MasterSignalDot != null)
+        {
+            string key = muted ? "DangerBrush" : pct >= 3 ? "SignalLowBrush" : "Text3Brush";
+            MasterSignalDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, key);
+        }
+    }
+
+    private static (float L, float R) GetGroupPeakStereo(IEnumerable<SessionInfo> sessions)
+    {
+        float maxL = 0f, maxR = 0f;
         foreach (var s in sessions)
         {
             try
             {
-                float val = s.Control.AudioMeterInformation.MasterPeakValue;
-                if (val > max) max = val;
+                var info = s.Control.AudioMeterInformation;
+                float l, r;
+                if (info.PeakValues.Count >= 2) { l = info.PeakValues[0]; r = info.PeakValues[1]; }
+                else { l = r = info.MasterPeakValue; }
+                if (l > maxL) maxL = l;
+                if (r > maxR) maxR = r;
             }
             catch { }
         }
-        return (int)Math.Round(Math.Clamp(max * 100f, 0f, 100f));
+        return (maxL, maxR);
     }
 
     private void SyncOutputDevices(IReadOnlyList<OutputDeviceInfo> latest)
@@ -199,12 +410,13 @@ public partial class MainWindow : Window
         var selected = OutputDevices.FirstOrDefault(d => d.IsDefault) ?? OutputDevices.FirstOrDefault();
         if (!Equals(DeviceSelector.SelectedItem, selected))
             DeviceSelector.SelectedItem = selected;
+        if (OutputDeviceCount != null)
+            OutputDeviceCount.Text = OutputDevices.Count.ToString(CultureInfo.InvariantCulture);
     }
 
     private void Sort()
     {
-        // Keep tab order and focus stable while someone is working inside an app card.
-        if (AppList.IsKeyboardFocusWithin || Mouse.Captured != null) return;
+        if (IsAppsListFocused() || Mouse.Captured != null) return;
         var ordered = Rows.OrderByDescending(r => r.Favorite).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         for (int i = 0; i < ordered.Count; i++)
         {
@@ -265,31 +477,26 @@ public partial class MainWindow : Window
     private void UpdateListState()
     {
         int count = VisibleRows.Cast<AppRow>().Count();
-        AppCount.Text = count == Rows.Count ? $"{count} connected" : $"{count} of {Rows.Count} shown";
+        AppCount.Text = count == Rows.Count ? $"{count}" : $"{count} / {Rows.Count}";
         if (HeaderMixSummary != null)
         {
             int deviceCount = Math.Max(OutputDevices.Count, 1);
-            HeaderMixSummary.Text = $"{deviceCount} output{(deviceCount == 1 ? "" : "s")} · {Rows.Count} app{(Rows.Count == 1 ? "" : "s")} active";
+            HeaderMixSummary.Text = $"{deviceCount} output{(deviceCount == 1 ? "" : "s")} · {Rows.Count} app{(Rows.Count == 1 ? "" : "s")}";
         }
         Empty.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyTitle.Text = Rows.Count == 0 ? "No audio sessions yet" : "No matching apps";
-        EmptyDescription.Text = Rows.Count == 0 ? "Play some audio in an app, then rescan. Apps will also appear automatically."
-            : "Try a different name or turn off Favorites only to see more apps.";
+        EmptyDescription.Text = Rows.Count == 0
+            ? "Play some audio in an app, then rescan. Apps will also appear automatically."
+            : "Try a different search term or switch the filter to All.";
     }
 
-    private static ImageSource? GetIcon(string? path)
+    private void OutputDeviceItemClick(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(path)) return null;
-        if (iconCache.TryGetValue(path, out var cached)) return cached;
-        try
+        if (sender is Button { Tag: string id })
         {
-            using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
-            if (icon == null) return iconCache[path] = null;
-            var image = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            image.Freeze();
-            return iconCache[path] = image;
+            var match = OutputDevices.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (match != null) DeviceSelector.SelectedItem = match;
         }
-        catch { return iconCache[path] = null; }
     }
 
     private void DeviceSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -337,7 +544,7 @@ public partial class MainWindow : Window
         string description = kind == TestSoundKind.StereoLeftRight ? "left and right stereo test" : "test sound";
         if (preview)
         {
-            SetMasterPeak(68);
+            SetMasterPeak(0.76, 0.68);
             SetStatus($"Preview · Playing {description} on {targetName}", true);
             return;
         }
@@ -360,10 +567,105 @@ public partial class MainWindow : Window
             MasterSlider.Value = Math.Clamp(preset, 0, 100);
     }
 
-    private void AppPresetClick(object sender, RoutedEventArgs e)
+    private void QuickSetOpenClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string tag, DataContext: AppRow row } && int.TryParse(tag, CultureInfo.InvariantCulture, out int preset))
-            row.Volume = Math.Clamp(preset, 0, 100);
+        if (sender is FrameworkElement fe && fe.DataContext is AppRow row)
+            OpenQuickSetPopup(row, fe);
+    }
+
+    private void AppRowRightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is AppRow row)
+        {
+            OpenQuickSetPopup(row, fe);
+            e.Handled = true;
+        }
+    }
+
+    private void OpenQuickSetPopup(AppRow row, UIElement target)
+    {
+        quickSetTarget = row;
+        QuickSetPopup.PlacementTarget = target;
+        QuickSetPopup.IsOpen = true;
+    }
+
+    private void QuickSetPresetClick(object sender, RoutedEventArgs e)
+    {
+        if (quickSetTarget != null && sender is Button { Tag: string tag } && int.TryParse(tag, CultureInfo.InvariantCulture, out int preset))
+        {
+            quickSetTarget.Volume = Math.Clamp(preset, 0, 100);
+            QuickSetPopup.IsOpen = false;
+        }
+    }
+
+    private void AppRowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is not FrameworkElement fe || fe.DataContext is not AppRow row) return;
+        if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.F10)
+        {
+            OpenQuickSetPopup(row, fe);
+            e.Handled = true;
+            return;
+        }
+        if (Keyboard.Modifiers == ModifierKeys.None)
+        {
+            int? preset = e.Key switch
+            {
+                Key.D1 or Key.NumPad1 => 25,
+                Key.D2 or Key.NumPad2 => 50,
+                Key.D3 or Key.NumPad3 => 75,
+                Key.D4 or Key.NumPad4 => 100,
+                _ => null
+            };
+            if (preset.HasValue)
+            {
+                row.Volume = preset.Value;
+                e.Handled = true;
+            }
+        }
+    }
+
+    private void StripMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: AppRow clicked })
+        {
+            foreach (var r in Rows) r.IsSelected = ReferenceEquals(r, clicked);
+        }
+    }
+
+    // Rotary Knob vertical drag + scroll wheel support
+    private void KnobMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Slider slider) return;
+        draggingKnob = true;
+        knobDragStartY = e.GetPosition(this).Y;
+        knobDragStartValue = slider.Value;
+        slider.Focus();
+        slider.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void KnobMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!draggingKnob || sender is not Slider slider) return;
+        double deltaY = knobDragStartY - e.GetPosition(this).Y;
+        slider.Value = Math.Clamp(Math.Round(knobDragStartValue + deltaY * 0.6), slider.Minimum, slider.Maximum);
+        e.Handled = true;
+    }
+
+    private void KnobMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!draggingKnob || sender is not Slider slider) return;
+        draggingKnob = false;
+        slider.ReleaseMouseCapture();
+        e.Handled = true;
+    }
+
+    private void KnobMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not Slider slider) return;
+        slider.Value = Math.Clamp(slider.Value + (e.Delta > 0 ? 2 : -2), slider.Minimum, slider.Maximum);
+        e.Handled = true;
     }
 
     private void ResetAllVolumesClick(object sender, RoutedEventArgs e)
@@ -381,15 +683,29 @@ public partial class MainWindow : Window
     private void RefreshClick(object sender, RoutedEventArgs e) => Refresh(true);
     private void RememberClick(object sender, RoutedEventArgs e) { preferences.RememberVolumes = Remember.IsChecked == true; Save(); }
     private void SearchChanged(object sender, TextChangedEventArgs e) { if (Empty == null) return; RefreshFilter(); }
-    private void FilterClick(object sender, RoutedEventArgs e) => RefreshFilter();
+
+    private void FilterClick(object sender, RoutedEventArgs e)
+    {
+        if (FavoritesOnly?.IsChecked == false && FilterPlaying?.IsChecked == false && FilterAll != null)
+            FilterAll.IsChecked = true;
+        RefreshFilter();
+    }
+
     private void RefreshFilter()
     {
         string previousCount = AppCount.Text;
-        VisibleRows.Refresh(); UpdateListState();
+        VisibleRows.Refresh();
+        UpdateListState();
         if (previousCount != AppCount.Text)
             (UIElementAutomationPeer.FromElement(AppCount) ?? UIElementAutomationPeer.CreatePeerForElement(AppCount))?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
+
     private void ClearSearchClick(object sender, RoutedEventArgs e) { SearchBox.Clear(); SearchBox.Focus(); }
+
+    private void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void MaximizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void CloseClick(object sender, RoutedEventArgs e) => Close();
 
     private void AppearanceClick(object sender, RoutedEventArgs e)
     {
@@ -410,6 +726,7 @@ public partial class MainWindow : Window
         else if (e.Key == Key.F5) { Refresh(true); e.Handled = true; }
         else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F) { SearchBox.Focus(); SearchBox.SelectAll(); e.Handled = true; }
         else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.OemComma) { AppearanceClick(this, e); e.Handled = true; }
+        else if (e.Key == Key.Escape && QuickSetPopup.IsOpen) { QuickSetPopup.IsOpen = false; e.Handled = true; }
         else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocused) { SearchBox.Clear(); e.Handled = true; }
         if (Keyboard.FocusedElement is Slider && e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End)
             lastKeyboardAdjustment = DateTime.UtcNow;
@@ -437,12 +754,15 @@ public partial class MainWindow : Window
         try { audio.Master.AudioEndpointVolume.MasterVolumeLevelScalar = (float)e.NewValue / 100; }
         catch (Exception ex) { SetStatus("Output unavailable. Check your device, then rescan.", true); Status.ToolTip = ex.Message; }
     }
+
     private void MasterMuteClick(object sender, RoutedEventArgs e)
     {
         try
         {
-            if (audio?.Master != null) audio.Master.AudioEndpointVolume.Mute = MasterMute.IsChecked == true;
-            UpdateMasterMeter();
+            bool muted = MasterMute.IsChecked == true;
+            if (MasterKnobSlider != null) MasterKnobSlider.Tag = muted;
+            if (audio?.Master != null) audio.Master.AudioEndpointVolume.Mute = muted;
+            PushMasterMeterUi();
         }
         catch (Exception ex) { SetStatus("Could not change output mute. Rescan to reconnect.", true); Status.ToolTip = ex.Message; }
     }
@@ -454,12 +774,27 @@ public partial class MainWindow : Window
         {
             Rows.Clear();
             int index = 0;
-            int[] samplePeaks = { 38, 64, 0 };
+            (float L, float R)[] samplePeaks =
+            {
+                (0.45f, 0.38f),
+                (0.72f, 0.65f),
+                (0.0f, 0.0f),
+                (0.28f, 0.24f),
+                (0.0f, 0.0f),
+                (0.0f, 0.0f)
+            };
             foreach (var row in rows)
             {
+                var (_, tint) = IconService.GetIconAndTint(null, row.Key);
+                row.RawTint ??= tint;
+                row.RefreshTintBrushes();
                 row.Changed = Change;
                 if (row.Peak == 0 && !row.Muted && index < samplePeaks.Length)
-                    row.Peak = samplePeaks[index];
+                {
+                    var (l, r) = samplePeaks[index];
+                    if (l > 0 || r > 0) row.UpdateBallistics(l, r, 0.033);
+                }
+                if (index == 0) row.IsSelected = true;
                 index++;
                 Rows.Add(row);
             }
@@ -475,8 +810,9 @@ public partial class MainWindow : Window
             DeviceName.Text = active != null ? $"{active.Name} · Preview output" : "Speakers · Preview output";
             MasterSlider.Value = 72;
             MasterValue.Text = "72%";
-            SetMasterPeak(54);
-            Sort(); UpdateListState();
+            SetMasterPeak(0.74, 0.66);
+            Sort();
+            UpdateListState();
             SetStatus("Preview · No audio settings are changed");
         }
         finally { syncing = false; }

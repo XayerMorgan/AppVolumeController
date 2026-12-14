@@ -89,38 +89,74 @@ internal static class UiTest
             Assert(window.Rows[0].Volume == 52, "Keyboard slider command updates volume");
             Assert(slider.IsKeyboardFocused, "Volume control accepts keyboard focus");
             Capture(window, output, "mixer-keyboard-focus.png");
-            var favorite = Descendants<CheckBox>(card).First();
-            var favoritePeer = UIElementAutomationPeer.CreatePeerForElement(favorite)!;
-            Assert(favoritePeer.GetName() == "Favorite Black Desert Online", "Favorite exposes an application-specific name");
-            favorite.Focus();
-            ((IToggleProvider)favoritePeer.GetPattern(PatternInterface.Toggle)!).Toggle();
-            Pump();
-            Assert(favorite.IsKeyboardFocused, "Changing a favorite preserves focus instead of moving its card");
-            favorite.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
-            Assert(slider.IsKeyboardFocused, "Tab moves from favorite to the app volume slider");
+
+            var mute = Descendants<CheckBox>(card).First();
+            var favorite = Descendants<CheckBox>(card).Last();
             slider.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
-            var mute = Descendants<CheckBox>(card).Last();
             Assert(mute.IsKeyboardFocused, "Tab moves from the slider to mute without a focus trap");
             var mutePeer = UIElementAutomationPeer.CreatePeerForElement(mute)!;
             Assert(mutePeer.GetName() == "Mute Black Desert Online", "Mute exposes an application-specific name");
             ((IToggleProvider)mutePeer.GetPattern(PatternInterface.Toggle)!).Toggle();
             Assert(window.Rows[0].Muted && (string)mute.Content == "Muted", "Accessible mute toggles update the bound state and visible text");
+            mute.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
+            Assert(favorite.IsKeyboardFocused, "Tab moves from mute to favorite without a focus trap");
+            var favoritePeer = UIElementAutomationPeer.CreatePeerForElement(favorite)!;
+            Assert(favoritePeer.GetName() == "Favorite Black Desert Online", "Favorite exposes an application-specific name");
+            ((IToggleProvider)favoritePeer.GetPattern(PatternInterface.Toggle)!).Toggle();
+            Pump();
+            Assert(favorite.IsKeyboardFocused, "Changing a favorite preserves focus instead of moving its card");
             window.SearchBox.Focus(); Pump();
             Assert(window.Rows[0].Key == "discord", "Favorite sorting resumes after focus leaves the app list");
 
-            ThemeService.Apply(new() { Theme = "Light", Accent = "Blue" });
+            // Capture verification screenshots at 1280x860 and 795x1024 in Dark, Studio (Console), Light, and High contrast
+            window.LoadPreviewRows(new[]
+            {
+                new AppRow { Key = "discord", Name = "Discord", Favorite = true, Volume = 23, Detail = "3 sessions" },
+                new AppRow { Key = "blackdesert64", Name = "Dungeons & Dragons Neverwinter Nights 2", Favorite = true, Volume = 25, Detail = "6 sessions" },
+                new AppRow { Key = "chrome", Name = "Google Chrome", Favorite = true, Volume = 100, Detail = "1 session" },
+                new AppRow { Key = "spotify", Name = "Spotify", Volume = 60, Detail = "1 session" },
+                new AppRow { Key = "steam", Name = "Steam", Volume = 80, Detail = "2 sessions" },
+                new AppRow { Key = "obs64", Name = "OBS Studio", Volume = 100, Muted = true, Detail = "1 session" }
+            }, new[]
+            {
+                new OutputDeviceInfo("elgato", "Headphones (2- Elgato Wave:XLR)", true),
+                new OutputDeviceInfo("speakers", "Speakers", false),
+                new OutputDeviceInfo("monitor", "Monitor audio", false)
+            });
+
+            Keyboard.ClearFocus();
+            void CapturePair(AppearancePreference pref, string prefix)
+            {
+                ThemeService.Apply(pref);
+                window.Width = 1280; window.Height = 860;
+                Capture(window, output, $"{prefix}-1280x860.png");
+                window.Width = 795; window.Height = 1024;
+                Capture(window, output, $"{prefix}-795x1024.png");
+            }
+
+            CapturePair(new() { Theme = "Dark", Accent = "Orange", View = "List" }, "verify-dark-list");
+            CapturePair(new() { Theme = "Studio", Accent = "Amber", View = "Console" }, "verify-studio-console");
+            CapturePair(new() { Theme = "Light", Accent = "Blue", View = "List" }, "verify-light-list");
+            CapturePair(new() { Theme = "High contrast", View = "List" }, "verify-high-contrast-list");
+
+            // Also refresh canonical mixer-dark.png at 1280x860 Dark + Orange
+            ThemeService.Apply(new() { Theme = "Dark", Accent = "Orange", View = "List" });
+            window.Width = 1280; window.Height = 860;
+            Capture(window, output, "mixer-dark.png");
+
+            ThemeService.Apply(new() { Theme = "Light", Accent = "Blue", View = "List" });
             Capture(window, output, "mixer-light.png");
-            ThemeService.Apply(new() { Theme = "Steam Deck", Accent = "Crimson" });
+            ThemeService.Apply(new() { Theme = "Steam Deck", Accent = "Crimson", View = "List" });
             Capture(window, output, "mixer-steam-deck-crimson.png");
-            ThemeService.Apply(new() { Theme = "Cyber Neon", Accent = "Magenta" });
+            ThemeService.Apply(new() { Theme = "Cyber Neon", Accent = "Magenta", View = "List" });
             Capture(window, output, "mixer-cyber-neon-magenta.png");
-            ThemeService.Apply(new() { Theme = "Emerald Night", Accent = "Emerald" });
+            ThemeService.Apply(new() { Theme = "Emerald Night", Accent = "Emerald", View = "List" });
             Capture(window, output, "mixer-emerald-night.png");
-            ThemeService.Apply(new() { Theme = "Warm Cream", Accent = "Amber" });
+            ThemeService.Apply(new() { Theme = "Warm Cream", Accent = "Amber", View = "List" });
             Capture(window, output, "mixer-warm-cream.png");
-            ThemeService.Apply(new() { Theme = "High contrast" });
+            ThemeService.Apply(new() { Theme = "High contrast", View = "List" });
             Capture(window, output, "mixer-high-contrast.png");
-            ThemeService.Apply(new() { Theme = "Dark", TextScale = 2 });
+            ThemeService.Apply(new() { Theme = "Dark", TextScale = 2, View = "List" });
             window.Width = 640; window.Height = 600;
             Capture(window, output, "mixer-large-text.png");
             Assert(window.MainScroll.ExtentWidth <= window.MainScroll.ViewportWidth + 1, "200% text has no horizontal overflow at minimum mixer width");
@@ -190,13 +226,14 @@ internal static class UiTest
         foreach (string custom in new[] { "#FFFFFF", "#000000", "#888888", "#FF0000", "#00FF00", "#0000FF" })
         {
             var p = ThemeService.CreatePalette(new() { Theme = theme, Accent = accent, CustomAccent = custom });
-            foreach (var surface in new[] { p.Background, p.Surface, p.Raised, p.Hover })
+            foreach (var surface in new[] { p.Surface0, p.Surface1, p.Surface2, p.Surface3, p.Surface4 })
             {
                 if (ThemeService.Contrast(p.Text, surface) < 4.5 || ThemeService.Contrast(p.Secondary, surface) < 4.5 ||
-                    ThemeService.Contrast(p.Accent, surface) < 4.5 || ThemeService.Contrast(p.Border, surface) < 3)
+                    ThemeService.Contrast(p.Text3, surface) < 4.5 || ThemeService.Contrast(p.Accent, surface) < 4.5 ||
+                    ThemeService.Contrast(p.LineStrong, surface) < 3)
                     throw new Exception($"Insufficient contrast: {theme}/{accent}/{custom}");
             }
-            if (ThemeService.Contrast(p.AccentText, p.Accent) < 4.5) throw new Exception("Selected indicator contrast failed");
+            if (ThemeService.Contrast(p.OnAccent, p.Accent) < 4.5) throw new Exception("Selected indicator contrast failed");
             checkedPalettes++;
         }
         assert(true, $"{checkedPalettes} palette combinations meet 4.5:1 text and 3:1 control contrast");
@@ -212,16 +249,16 @@ internal static class UiTest
         string path = Path.Combine(Path.GetTempPath(), "appvolume-ui-" + Guid.NewGuid() + ".json");
         try
         {
-            var preferences = new Preferences { Appearance = new() { Theme = "Dark", Accent = "Custom", CustomAccent = "#AABBCC", TextScale = 2 }, RememberVolumes = true };
+            var preferences = new Preferences { Appearance = new() { Theme = "Studio", Accent = "Custom", CustomAccent = "#AABBCC", TextScale = 2, View = "Console", Backdrop = "Solid" }, RememberVolumes = true };
             preferences.For("discord").Volume = 37;
             preferences.Save(path);
             var loaded = Preferences.Load(path);
-            assert(loaded.Appearance.Theme == "Dark" && loaded.Appearance.CustomAccent == "#AABBCC" && loaded.Appearance.TextScale == 2 && loaded.For("DISCORD").Volume == 37 && loaded.RememberVolumes, "Appearance persists alongside existing audio preferences");
+            assert(loaded.Appearance.Theme == "Studio" && loaded.Appearance.CustomAccent == "#AABBCC" && loaded.Appearance.TextScale == 2 && loaded.Appearance.View == "Console" && loaded.Appearance.Backdrop == "Solid" && loaded.For("DISCORD").Volume == 37 && loaded.RememberVolumes, "Appearance persists alongside existing audio preferences");
             File.WriteAllText(path, "{\"RememberVolumes\":true,\"Apps\":{}}");
-            assert(Preferences.Load(path).Appearance.Theme == "System" && Preferences.Load(path).RememberVolumes, "Old preference files receive appearance defaults without losing audio settings");
-            File.WriteAllText(path, "{\"Appearance\":{\"Theme\":\"invalid\",\"Accent\":null,\"CustomAccent\":\"oops\",\"TextScale\":99}}");
+            assert(Preferences.Load(path).Appearance.Theme == "System" && Preferences.Load(path).Appearance.View == "List" && Preferences.Load(path).Appearance.Backdrop == "Mica" && Preferences.Load(path).RememberVolumes, "Old preference files receive appearance defaults without losing audio settings");
+            File.WriteAllText(path, "{\"Appearance\":{\"Theme\":\"invalid\",\"Accent\":null,\"CustomAccent\":\"oops\",\"TextScale\":99,\"View\":\"nope\",\"Backdrop\":\"nope\"}}");
             loaded = Preferences.Load(path);
-            assert(loaded.Appearance.Theme == "System" && loaded.Appearance.Accent == "Teal" && loaded.Appearance.CustomAccent == "#14B8A6" && loaded.Appearance.TextScale == 1, "Invalid appearance preferences recover to safe defaults");
+            assert(loaded.Appearance.Theme == "System" && loaded.Appearance.Accent == "Teal" && loaded.Appearance.CustomAccent == "#14B8A6" && loaded.Appearance.TextScale == 1 && loaded.Appearance.View == "List" && loaded.Appearance.Backdrop == "Mica", "Invalid appearance preferences recover to safe defaults");
         }
         finally { File.Delete(path); }
     }

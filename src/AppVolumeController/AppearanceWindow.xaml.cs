@@ -22,17 +22,19 @@ public partial class AppearanceWindow : Window
         draft = preference.Copy();
         this.save = save;
         InitializeComponent();
-        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);
         LoadControls();
         ThemeService.Changed += UpdatePreview;
         Closed += (_, _) => { ThemeService.Changed -= UpdatePreview; if (!saved) ThemeService.Apply(original); };
-        Loaded += (_, _) => ThemeOptions.Children.OfType<RadioButton>().First(r => r.IsChecked == true).Focus();
+        Loaded += (_, _) => ThemeOptions.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true)?.Focus();
     }
 
     private void LoadControls()
     {
         loading = true;
         foreach (var option in ThemeOptions.Children.OfType<RadioButton>()) option.IsChecked = (string)option.Tag == draft.Theme;
+        foreach (var option in ViewOptions.Children.OfType<RadioButton>()) option.IsChecked = (string)option.Tag == draft.View;
+        foreach (var option in BackdropOptions.Children.OfType<RadioButton>()) option.IsChecked = (string)option.Tag == draft.Backdrop;
         foreach (var option in AccentOptions.Children.OfType<RadioButton>()) option.IsChecked = (string)option.Tag == draft.Accent;
         foreach (var option in ScaleOptions.Children.OfType<RadioButton>()) option.IsChecked = double.Parse((string)option.Tag, CultureInfo.InvariantCulture) == draft.TextScale;
         HexInput.Text = draft.CustomAccent;
@@ -57,11 +59,15 @@ public partial class AppearanceWindow : Window
             : "System follows your Windows light or dark preference. Windows high contrast is always respected.";
         AccentOptions.IsEnabled = CustomPanel.IsEnabled = !highContrast;
         var accent = ((SolidColorBrush)Application.Current.Resources["AccentBrush"]).Color;
-        var surface = ((SolidColorBrush)Application.Current.Resources["SurfaceBrush"]).Color;
-        PaletteSummary.Text = highContrast ? "High contrast palette active" : $"{draft.Accent} · #{accent.R:X2}{accent.G:X2}{accent.B:X2} · {ThemeService.Contrast(accent, surface):0.0}:1 on cards";
+        var surface = ((SolidColorBrush)Application.Current.Resources["Surface2Brush"]).Color;
+        PaletteSummary.Text = highContrast
+            ? "High contrast palette active"
+            : $"{draft.Theme} · {draft.Accent} · #{accent.R:X2}{accent.G:X2}{accent.B:X2} · {ThemeService.Contrast(accent, surface):0.0}:1 on cards";
     }
 
     private void ThemeChecked(object sender, RoutedEventArgs e) { if (loading) return; draft.Theme = (string)((RadioButton)sender).Tag; ApplyPreview(); }
+    private void ViewChecked(object sender, RoutedEventArgs e) { if (loading) return; draft.View = (string)((RadioButton)sender).Tag; ApplyPreview(); }
+    private void BackdropChecked(object sender, RoutedEventArgs e) { if (loading) return; draft.Backdrop = (string)((RadioButton)sender).Tag; ApplyPreview(); }
     private void AccentChecked(object sender, RoutedEventArgs e) { if (loading) return; draft.Accent = (string)((RadioButton)sender).Tag; ApplyPreview(); }
     private void ScaleChecked(object sender, RoutedEventArgs e) { if (loading) return; draft.TextScale = double.Parse((string)((RadioButton)sender).Tag, CultureInfo.InvariantCulture); ApplyPreview(); }
     private void HexChanged(object sender, TextChangedEventArgs e) { if (!loading && ColorFeedback != null) ColorFeedback.Text = "Choose Apply color to preview, or Save changes to keep this color."; }
@@ -99,6 +105,7 @@ public partial class AppearanceWindow : Window
             Announce(SaveFeedback);
         }
     }
+
     private static void Announce(TextBlock text) =>
         (UIElementAutomationPeer.FromElement(text) ?? UIElementAutomationPeer.CreatePeerForElement(text))?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
 }

@@ -1,211 +1,712 @@
 <Window x:Class="AppVolumeController.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="App Volume Controller" Icon="Assets/speaker.ico" Width="880" Height="900"
+        xmlns:controls="clr-namespace:AppVolumeController.Controls"
+        Title="App Volume Controller" Icon="Assets/speaker.ico" Width="1200" Height="820"
         MinWidth="640" MinHeight="500" WindowStartupLocation="CenterScreen"
-        PreviewKeyDown="WindowKeyDown" Style="{StaticResource {x:Type Window}}">
-    <Grid Margin="24,16,24,14">
-        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="4,4,12,4">
-            <StackPanel>
-                <!-- Studio Hero Header Banner -->
-                <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="16,12">
-                    <Grid>
-                        <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Opacity="0.55" IsHitTestVisible="False"/>
-                        <Image Source="Assets/studio-hero.png" Stretch="Uniform" Opacity="0.28" HorizontalAlignment="Right" VerticalAlignment="Center" MaxHeight="94" IsHitTestVisible="False"/>
-                        <StackPanel>
-                            <Border Height="3.5" CornerRadius="2" Background="{DynamicResource AccentGradientBrush}" Margin="0,0,0,10"/>
-                            <WrapPanel VerticalAlignment="Center" Margin="0,0,0,8">
-                                <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" Margin="0,0,12,4" VerticalAlignment="Center">
-                                    <Image Source="Assets/studio-emblem.png" Width="42" Height="42" Stretch="Uniform"/>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,4">
-                                    <TextBlock Text="App volume" FontSize="{DynamicResource TitleSize}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Studio-grade per-app mixer &amp; output deck. Local, fast, and customizable." Foreground="{DynamicResource SecondaryBrush}" Margin="0,1,0,0"/>
-                                </StackPanel>
-                            </WrapPanel>
-                            <WrapPanel VerticalAlignment="Center">
-                                <Button x:Name="RefreshButton" Click="RefreshClick" Margin="0,0,8,4"
-                                        AutomationProperties.Name="Rescan audio sessions" AutomationProperties.AcceleratorKey="F5" ToolTip="Find audio sessions now (F5)">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Path Data="{StaticResource IconRefresh}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                        <AccessText Text="_Rescan" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button x:Name="AppearanceButton" Click="AppearanceClick" Margin="0,0,8,4"
-                                        AutomationProperties.Name="Appearance and accessibility" AutomationProperties.AcceleratorKey="Ctrl+," ToolTip="Themes, accent palettes, text size, and accessibility (Ctrl+,)">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Path Data="{StaticResource IconPalette}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                        <AccessText Text="_Appearance" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Button x:Name="HelpButton" Click="HelpClick" Margin="0,0,12,4"
-                                        AutomationProperties.Name="Open user help" AutomationProperties.AcceleratorKey="F1" ToolTip="Open the offline user guide (F1)">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Path Data="{StaticResource IconHelp}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                        <AccessText Text="_Help" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Button>
-                                <Border Style="{StaticResource StatusBadge}" VerticalAlignment="Center" Margin="0,0,0,4">
-                                    <TextBlock x:Name="HeaderMixSummary" Style="{StaticResource SecondaryText}" Text="Ready · Local Core Audio"/>
-                                </Border>
-                            </WrapPanel>
-                        </StackPanel>
-                    </Grid>
-                </Border>
+        PreviewKeyDown="WindowKeyDown" SizeChanged="WindowSizeChanged"
+        Style="{StaticResource {x:Type Window}}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42" CornerRadius="0" GlassFrameThickness="-1" ResizeBorderThickness="6" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
-                <!-- Master Output Console Deck -->
-                <Border Style="{StaticResource Card}" Margin="0,0,0,14" Padding="16,13">
-                    <StackPanel>
-                        <Border Height="3.5" CornerRadius="2" Background="{DynamicResource AccentGradientBrush}" Margin="0,0,0,10"/>
-                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,2">
-                            <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Margin="0,0,10,2" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconSpeaker}" Fill="{DynamicResource AccentBrush}" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            </Border>
-                            <TextBlock Text="Master output · Default playback device" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,2"/>
-                            <Border Style="{StaticResource StatusBadge}" VerticalAlignment="Center">
-                                <TextBlock x:Name="MasterPeakText" Style="{StaticResource SecondaryText}" Text="Signal · 0% peak"/>
-                            </Border>
-                        </WrapPanel>
-                        <TextBlock x:Name="DeviceName" Text="Finding your output device…" Foreground="{DynamicResource SecondaryBrush}" Margin="0,2,0,8"/>
-                        <TextBlock x:Name="DevicePickerLabel" Text="Output device (changes Windows system default)" Style="{StaticResource SecondaryText}" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="DeviceSelector" ItemsSource="{Binding OutputDevices}" SelectionChanged="DeviceSelectionChanged" Margin="0,0,0,8"
-                                  AutomationProperties.Name="Default playback device" AutomationProperties.LabeledBy="{Binding ElementName=DevicePickerLabel}"
-                                  AutomationProperties.HelpText="Choose an output device to set it as the Windows default for multimedia and voice chat."/>
-                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
-                            <Button x:Name="TestChimeButton" Click="TestChimeClick" Margin="0,0,8,4"
-                                    AutomationProperties.Name="Play test chime" ToolTip="Play a short harmonic chime on the selected output device">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="{StaticResource IconEqualizer}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                    <AccessText Text="_Test sound" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="TestStereoButton" Click="TestStereoClick" Margin="0,0,14,4"
-                                    AutomationProperties.Name="Play left and right stereo test" ToolTip="Play a tone in the left speaker, then the right speaker">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="{StaticResource IconHeadphones}" Fill="{DynamicResource AccentBrush}" Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,7,0"/>
-                                    <AccessText Text="Test _left / right" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <TextBlock Text="Quick level:" Style="{StaticResource SecondaryText}" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                            <Button Content="25%" Tag="25" Style="{StaticResource PresetPill}" Click="MasterPresetClick" ToolTip="Set master volume to 25%"/>
-                            <Button Content="50%" Tag="50" Style="{StaticResource PresetPill}" Click="MasterPresetClick" ToolTip="Set master volume to 50%"/>
-                            <Button Content="75%" Tag="75" Style="{StaticResource PresetPill}" Click="MasterPresetClick" ToolTip="Set master volume to 75%"/>
-                            <Button Content="100%" Tag="100" Style="{StaticResource PresetPill}" Click="MasterPresetClick" ToolTip="Set master volume to 100%"/>
-                        </WrapPanel>
-                        <Grid Margin="0,0,0,6">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <Slider x:Name="MasterSlider" ValueChanged="MasterChanged" AutomationProperties.Name="Master output volume, percent"
-                                    AutomationProperties.HelpText="Affects the default playback device. Arrow keys change by 1 percent; Page Up and Page Down by 10; Home and End go to 0 and 100."/>
-                            <TextBlock x:Name="MasterValue" Grid.Column="1" Text="—" MinWidth="48" Margin="12,0" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                            <CheckBox x:Name="MasterMute" Grid.Column="2" Style="{StaticResource MuteToggle}" Click="MasterMuteClick" AutomationProperties.Name="Mute master output"/>
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Live output meter" Style="{StaticResource SecondaryText}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <ProgressBar x:Name="MasterPeakBar" Grid.Column="1" Style="{StaticResource PeakMeter}" Value="0" VerticalAlignment="Center"/>
-                        </Grid>
+    <Grid x:Name="WindowRoot">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Custom Title Bar (WindowChrome) -->
+        <Grid x:Name="TitleBar" Grid.Row="0" Height="42" Margin="14,2,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Brand + Live Mix Summary -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="24" Height="24" CornerRadius="6" Background="{DynamicResource Surface3Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" Margin="0,0,9,0">
+                    <Image Source="Assets/studio-emblem.png" Width="18" Height="18" Stretch="Uniform"/>
+                </Border>
+                <TextBlock x:Name="TitleBrandText" Text="App Volume" FontFamily="{StaticResource FontDisplay}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                <TextBlock x:Name="HeaderMixSummary" Text="Ready · Local Core Audio" Foreground="{DynamicResource Text3Brush}" FontSize="12" VerticalAlignment="Center" Margin="10,1,0,0" TextWrapping="NoWrap"/>
+            </StackPanel>
+
+            <!-- Title Bar Actions + View Toggle + Window Caption Controls -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- List / Console View Segmented Toggle -->
+                <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" CornerRadius="8" Padding="2" Margin="0,0,8,0"
+                        VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="ViewListRadio" GroupName="LayoutView" Style="{StaticResource SegmentedRadio}" MinHeight="24" Padding="8,2" Click="ViewToggleClick" Tag="List"
+                                     ToolTip="Refined Native list view" AutomationProperties.Name="List view">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconList}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="List" FontSize="11.5" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="ViewConsoleRadio" GroupName="LayoutView" Style="{StaticResource SegmentedRadio}" MinHeight="24" Padding="8,2" Click="ViewToggleClick" Tag="Console"
+                                     ToolTip="Studio Console channel-strip view" AutomationProperties.Name="Console view">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconConsole}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock Text="Console" FontSize="11.5" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                            </StackPanel>
+                        </RadioButton>
                     </StackPanel>
                 </Border>
 
-                <!-- Applications Section Header & Quick Mix Bar -->
-                <WrapPanel VerticalAlignment="Center" Margin="0,0,0,2">
-                    <TextBlock Text="Applications" FontSize="{DynamicResource HeadingSize}" FontWeight="SemiBold" Margin="0,0,10,4"/>
-                    <Border Style="{StaticResource StatusBadge}" VerticalAlignment="Center" Margin="0,0,12,4">
-                        <TextBlock x:Name="AppCount" Foreground="{DynamicResource SecondaryBrush}" FontSize="{DynamicResource SmallSize}" AutomationProperties.LiveSetting="Polite"/>
-                    </Border>
-                    <CheckBox x:Name="FavoritesOnly" Content="Favorites only" Click="FilterClick" Margin="0,-4,12,0"/>
-                    <Button Content="All 100%" Style="{StaticResource PresetPill}" Click="ResetAllVolumesClick" VerticalAlignment="Center" ToolTip="Set all connected applications to 100% volume"/>
-                    <Button Content="Unmute all" Style="{StaticResource PresetPill}" Click="UnmuteAllAppsClick" VerticalAlignment="Center" ToolTip="Unmute all connected applications"/>
-                </WrapPanel>
-                <TextBlock Style="{StaticResource SecondaryText}" Text="Favorites appear first. Each channel fader controls all sessions for that app, with live peak meters and quick-duck presets." Margin="0,0,0,8"/>
-                <TextBlock x:Name="SearchLabel" Text="Find an app" Margin="0,0,0,4"/>
-                <Grid Margin="0,0,0,12">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBox x:Name="SearchBox" TextChanged="SearchChanged" AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}"
-                             AutomationProperties.AcceleratorKey="Ctrl+F" AutomationProperties.HelpText="Filter by application name. Escape clears the search."/>
-                    <Button Grid.Column="1" Content="Clear" Click="ClearSearchClick" Margin="8,0,0,0" AutomationProperties.Name="Clear app search"/>
-                </Grid>
+                <Button x:Name="RefreshButton" Style="{StaticResource TitleBarGhostButton}" Click="RefreshClick" Margin="0,0,2,0"
+                        AutomationProperties.Name="Rescan audio sessions" AutomationProperties.AcceleratorKey="F5" ToolTip="Rescan audio sessions (F5)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconRefresh}" Fill="{DynamicResource Text2Brush}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <AccessText Text="_Rescan" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="AppearanceButton" Style="{StaticResource TitleBarGhostButton}" Click="AppearanceClick" Margin="0,0,2,0"
+                        AutomationProperties.Name="Appearance and accessibility" AutomationProperties.AcceleratorKey="Ctrl+," ToolTip="Appearance, themes, and accessibility (Ctrl+,)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconPalette}" Fill="{DynamicResource Text2Brush}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <AccessText Text="_Appearance" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="HelpButton" Style="{StaticResource TitleBarGhostButton}" Click="HelpClick" Margin="0,0,6,0"
+                        AutomationProperties.Name="Open user help" AutomationProperties.AcceleratorKey="F1" ToolTip="Open the offline user guide (F1)">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="{StaticResource IconHelp}" Fill="{DynamicResource Text2Brush}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <AccessText Text="_Help" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
 
-                <!-- Application Studio Channel Strip Cards -->
-                <ItemsControl x:Name="AppList" ItemsSource="{Binding VisibleRows}" KeyboardNavigation.TabNavigation="Continue">
-                    <ItemsControl.ItemTemplate><DataTemplate>
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <Border Width="4" CornerRadius="2" Background="{DynamicResource AccentGradientBrush}" Margin="0,2,12,2"/>
-                                <Grid Grid.Column="1">
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" VerticalAlignment="Top">
+                <!-- Custom Caption Buttons -->
+                <Button Style="{StaticResource CaptionButton}" Click="MinimizeClick" ToolTip="Minimize" AutomationProperties.Name="Minimize">
+                    <Rectangle Width="10" Height="1.2" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                </Button>
+                <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Click="MaximizeClick" ToolTip="Maximize" AutomationProperties.Name="Maximize">
+                    <Border Width="10" Height="10" BorderBrush="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" BorderThickness="1.2" CornerRadius="1"/>
+                </Button>
+                <Button Style="{StaticResource CaptionCloseButton}" Click="CloseClick" ToolTip="Close" AutomationProperties.Name="Close">
+                    <Path Data="M1,1 L9,9 M9,1 L1,9" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.3" Width="10" Height="10" Stretch="Uniform"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Main Scrollable Content (responsive 2-column >= 1000px, 1-column < 1000px) -->
+        <ScrollViewer x:Name="MainScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="18,8,18,12">
+            <Grid x:Name="WorkspaceGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="MasterColumn" Width="324"/>
+                    <ColumnDefinition x:Name="GutterColumn" Width="16"/>
+                    <ColumnDefinition x:Name="AppsColumn" Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- LEFT / TOP: Master Hero Deck + Output Devices Card -->
+                <StackPanel x:Name="MasterPanel" Grid.Column="0" Grid.Row="0" Margin="0,0,0,0">
+                    <!-- Master Hero Card -->
+                    <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <!-- Console top header label -->
+                            <Grid x:Name="ConsoleMasterHeader" Visibility="Collapsed" Margin="0,0,0,10">
+                                <TextBlock Text="MASTER OUTPUT" Style="{StaticResource SectionLabel}" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Chip}" HorizontalAlignment="Right" Padding="8,2" Background="{DynamicResource SignalLowSoftBrush}" BorderThickness="0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" Fill="{DynamicResource SignalLowBrush}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="DEFAULT" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SignalLowBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Console Rotary Knob (Concept A) -->
+                            <Grid x:Name="ConsoleKnobZone" Visibility="Collapsed" Margin="0,2,0,14">
+                                <Slider x:Name="MasterKnobSlider" Style="{StaticResource KnobSlider}" Value="{Binding ElementName=MasterSlider, Path=Value, Mode=TwoWay}"
+                                        PreviewMouseLeftButtonDown="KnobMouseDown" PreviewMouseMove="KnobMouseMove" PreviewMouseLeftButtonUp="KnobMouseUp"
+                                        PreviewMouseWheel="KnobMouseWheel" HorizontalAlignment="Center"
+                                        AutomationProperties.Name="Master output rotary knob, percent"
+                                        AutomationProperties.HelpText="Drag up or down, scroll mouse wheel, or use arrow keys to adjust master volume."/>
+                            </Grid>
+
+                            <!-- Active Device Header + Picker -->
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Margin="0,0,11,0" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconHeadphones}" Fill="{DynamicResource AccentBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="DeviceName" Text="Finding your output device…" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                    <TextBlock x:Name="DevicePickerLabel" Text="Default playback device" Style="{StaticResource TertiaryText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <ComboBox x:Name="DeviceSelector" ItemsSource="{Binding OutputDevices}" SelectionChanged="DeviceSelectionChanged" Margin="0,0,0,12"
+                                      AutomationProperties.Name="Default playback device" AutomationProperties.LabeledBy="{Binding ElementName=DevicePickerLabel}"
+                                      AutomationProperties.HelpText="Choose an output device to set it as the Windows default for multimedia and voice chat."/>
+
+                            <!-- Concept B Hero Number + Signal Chip + Horizontal Master Fader -->
+                            <StackPanel x:Name="ListMasterControls">
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                        <TextBlock x:Name="MasterValue" Text="—" FontFamily="{StaticResource FontDisplay}" FontSize="{DynamicResource HeroNumberSize}"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource HeroNumberBrush}" Typography.NumeralAlignment="Tabular"
+                                                   LineHeight="60" LineStackingStrategy="BlockLineHeight" TextWrapping="NoWrap"/>
+                                    </StackPanel>
+                                    <Border x:Name="MasterSignalChip" Style="{StaticResource Chip}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse x:Name="MasterSignalDot" Width="7" Height="7" Fill="{DynamicResource SignalLowBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="MasterPeakText" Text="Signal" FontSize="{DynamicResource SmallSize}" Foreground="{DynamicResource Text2Brush}" TextWrapping="NoWrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+
+                                <Slider x:Name="MasterSlider" Style="{StaticResource MasterHorizontalSlider}" ValueChanged="MasterChanged" Margin="0,0,0,10"
+                                        AutomationProperties.Name="Master output volume, percent"
+                                        AutomationProperties.HelpText="Affects the default playback device. Arrow keys change by 1 percent; Page Up and Page Down by 10; Home and End go to 0 and 100."/>
+                            </StackPanel>
+
+                            <!-- Stereo Hardware LED Meter (L / R) -->
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="L" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}" LineHeight="11" LineStackingStrategy="BlockLineHeight"/>
+                                    <TextBlock Text="R" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}" Margin="0,2,0,0" LineHeight="11" LineStackingStrategy="BlockLineHeight"/>
+                                </StackPanel>
+                                <controls:LedMeter x:Name="MasterLedMeter" Grid.Column="1" Height="18" Orientation="Horizontal" Segments="26" Stereo="True" VerticalAlignment="Center"/>
+                                <ProgressBar x:Name="MasterPeakBar" Visibility="Collapsed" Style="{StaticResource PeakMeter}" Value="0"/>
+                            </Grid>
+                            <!-- dB Scale Ticks -->
+                            <Grid Margin="16,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="-60" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}"/>
+                                <TextBlock Grid.Column="1" Text="-24" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}"/>
+                                <TextBlock Grid.Column="2" Text="-12" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}"/>
+                                <TextBlock Grid.Column="3" Text="-6" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}"/>
+                                <TextBlock Grid.Column="4" Text="0 dB" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}"/>
+                            </Grid>
+
+                            <!-- Master Quick-Level Segmented Bar (25/50/75/100) -->
+                            <Border x:Name="MasterPresetBar" Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,0,12">
+                                <UniformGrid Columns="4">
+                                    <Button Content="25" Tag="25" Style="{StaticResource PresetSegmentButton}" Click="MasterPresetClick" ToolTip="Set master volume to 25%"/>
+                                    <Button Content="50" Tag="50" Style="{StaticResource PresetSegmentButton}" Click="MasterPresetClick" ToolTip="Set master volume to 50%"/>
+                                    <Button Content="75" Tag="75" Style="{StaticResource PresetSegmentButton}" Click="MasterPresetClick" ToolTip="Set master volume to 75%"/>
+                                    <Button Content="100" Tag="100" Style="{StaticResource PresetSegmentButton}" Click="MasterPresetClick" ToolTip="Set master volume to 100%"/>
+                                </UniformGrid>
+                            </Border>
+
+                            <!-- Audio Test + Master Mute Row -->
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="TestChimeButton" Grid.Column="0" Click="TestChimeClick" Padding="8,7"
+                                        AutomationProperties.Name="Play test chime" ToolTip="Play a short harmonic chime on the selected output device">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconSpeaker}" Fill="{DynamicResource Text2Brush}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <AccessText Text="_Test sound" VerticalAlignment="Center" FontSize="{DynamicResource SmallSize}"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="TestStereoButton" Grid.Column="2" Click="TestStereoClick" Padding="8,7"
+                                        AutomationProperties.Name="Play left and right stereo test" ToolTip="Play a tone in the left speaker, then the right speaker">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconLeftRight}" Fill="{DynamicResource Text2Brush}" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <AccessText Text="_Left / Right" VerticalAlignment="Center" FontSize="{DynamicResource SmallSize}"/>
+                                    </StackPanel>
+                                </Button>
+                                <CheckBox x:Name="MasterMute" Grid.Column="4" Style="{StaticResource MuteIconToggle}" Click="MasterMuteClick"
+                                          Width="36" Height="34" AutomationProperties.Name="Mute master output" ToolTip="Mute or unmute master output"/>
+                            </Grid>
+
+                            <!-- Quick Mix Actions (Ghost buttons) -->
+                            <StackPanel x:Name="MasterQuickActions">
+                                <TextBlock Text="Quick actions" Style="{StaticResource TertiaryText}" Margin="2,0,0,6"/>
+                                <WrapPanel>
+                                    <Button Content="Unmute all apps" Style="{StaticResource GhostButton}" Click="UnmuteAllAppsClick" Margin="0,0,6,4" ToolTip="Unmute all connected applications"/>
+                                    <Button Content="Set all to 100%" Style="{StaticResource GhostButton}" Click="ResetAllVolumesClick" Margin="0,0,0,4" ToolTip="Set all connected applications to 100% volume"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Output Devices Card (shown in 2-column mode) -->
+                    <Border x:Name="OutputDevicesCard" Style="{StaticResource Card}" Padding="16,14">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                <TextBlock Text="Output devices" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Chip}" Margin="8,0,0,0" Padding="7,1">
+                                    <TextBlock x:Name="OutputDeviceCount" Text="1" FontFamily="{StaticResource FontMono}" FontSize="11.5" Foreground="{DynamicResource Text2Brush}"/>
+                                </Border>
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding OutputDevices}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Stretch" Padding="8,7" Margin="0,0,0,4"
+                                                Click="OutputDeviceItemClick" Tag="{Binding Id}" ToolTip="{Binding DisplayName}">
                                             <Grid>
-                                                <Path Data="{StaticResource IconEqualizer}" Fill="{DynamicResource AccentBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                <Image Source="{Binding Icon}" Width="28" Height="28"/>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid Width="14" Height="14" Margin="0,0,9,0" VerticalAlignment="Center">
+                                                    <Ellipse Stroke="{DynamicResource LineStrongBrush}" StrokeThickness="1.5"/>
+                                                    <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                </Grid>
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" FontSize="{DynamicResource SmallSize}"/>
+                                                <TextBlock Grid.Column="2" Text="Default" FontSize="11" Foreground="{DynamicResource Text3Brush}" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsDefault}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- RIGHT / BOTTOM: Applications Card (List View or Console View) -->
+                <Border x:Name="AppsCard" Grid.Column="2" Grid.Row="0" Style="{StaticResource Card}" Padding="18,16" VerticalAlignment="Top">
+                    <StackPanel>
+                        <!-- Apps Toolbar Header -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <WrapPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="AppsHeading" Text="Apps" FontFamily="{StaticResource FontDisplay}" FontSize="{DynamicResource HeadingSize}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,4"/>
+                                <Border Style="{StaticResource Chip}" VerticalAlignment="Center" Margin="0,0,12,4">
+                                    <TextBlock x:Name="AppCount" Text="0 connected" FontSize="{DynamicResource SmallSize}" Foreground="{DynamicResource Text2Brush}" AutomationProperties.LiveSetting="Polite"/>
+                                </Border>
+
+                                <!-- Segmented Filter: All / Favorites / Playing -->
+                                <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" CornerRadius="8" Padding="2" Margin="0,0,10,4" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="FilterAll" Content="All" GroupName="AppFilter" Style="{StaticResource SegmentedRadio}" IsChecked="True" Click="FilterClick"/>
+                                        <RadioButton x:Name="FavoritesOnly" Content="Favorites" GroupName="AppFilter" Style="{StaticResource SegmentedRadio}" Click="FilterClick"/>
+                                        <RadioButton x:Name="FilterPlaying" Content="Playing" GroupName="AppFilter" Style="{StaticResource SegmentedRadio}" Click="FilterClick"/>
+                                    </StackPanel>
+                                </Border>
+                            </WrapPanel>
+
+                            <!-- Search Box (Ctrl+F, Esc clears) -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="SearchLabel" Text="Find an app" Width="0" Height="0" Opacity="0"/>
+                                <Grid Width="210">
+                                    <TextBox x:Name="SearchBox" TextChanged="SearchChanged" Padding="30,6,28,6"
+                                             AutomationProperties.Name="Find an app" AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}"
+                                             AutomationProperties.AcceleratorKey="Ctrl+F" AutomationProperties.HelpText="Filter by application name. Escape clears the search."/>
+                                    <Path Data="{StaticResource IconSearch}" Fill="{DynamicResource Text3Brush}" Width="13" Height="13" Stretch="Uniform"
+                                          HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False"/>
+                                    <TextBlock Text="Find an app" Foreground="{DynamicResource Text3Brush}" FontSize="{DynamicResource SmallSize}"
+                                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="30,0,0,0" IsHitTestVisible="False">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Button x:Name="ClearSearchBtn" Content="×" Width="24" Height="24" MinHeight="24" Padding="0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" Click="ClearSearchClick"
+                                            AutomationProperties.Name="Clear app search" ToolTip="Clear search (Esc)">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- LIST VIEW (Concept B Refined Native: compact one-line rows with glow behind fader) -->
+                        <ItemsControl x:Name="AppList" ItemsSource="{Binding VisibleRows}" KeyboardNavigation.TabNavigation="Continue">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="RowSurface" Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                                            CornerRadius="10" Padding="10,8" Margin="0,0,0,6"
+                                            PreviewKeyDown="AppRowKeyDown" PreviewMouseRightButtonUp="AppRowRightClick">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="175" MinWidth="120"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="52"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- 40px App Icon Tile with Tint Glow & Live Playing Dot -->
+                                            <Grid Width="40" Height="40" Margin="0,0,10,0" VerticalAlignment="Center">
+                                                <Border CornerRadius="10" Background="{Binding TintWashBrush}" BorderBrush="{Binding TintGlowBrush}" BorderThickness="1">
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding ShortInitial}" FontWeight="SemiBold" FontSize="15" Foreground="{Binding TintBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <Image Source="{Binding Icon}" Width="28" Height="28" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    </Grid>
+                                                </Border>
+                                                <Ellipse Width="9" Height="9" Fill="{DynamicResource SignalLowBrush}" Stroke="{DynamicResource Surface1Brush}" StrokeThickness="1.5"
+                                                         HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-1,-1">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                            </Grid>
+
+                                            <!-- App Name (ellipsis + tooltip) & Status Line -->
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Name}"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource SignalLowBrush}" Margin="0,0,5,0" VerticalAlignment="Center">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                    <TextBlock Text="{Binding StatusLine}" Style="{StaticResource TertiaryText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <!-- Horizontal Fader with Live Glow Band Behind Track -->
+                                            <Grid Grid.Column="2" VerticalAlignment="Center" Margin="4,0,8,0">
+                                                <controls:LedMeter PeakL="{Binding PeakL}" PeakR="{Binding PeakR}" HoldL="{Binding HoldL}" HoldR="{Binding HoldR}"
+                                                                   IsMuted="{Binding Muted}" GlowMode="True" Height="18" Margin="8,0" VerticalAlignment="Center"/>
+                                                <Slider Value="{Binding Volume, UpdateSourceTrigger=PropertyChanged}"
+                                                        AutomationProperties.Name="{Binding Name, StringFormat='{}{0} volume, percent'}"
+                                                        AutomationProperties.HelpText="Arrow keys change by 1 percent; Page Up and Page Down by 10; Home and End go to 0 and 100. Keys 1 to 4 apply 25/50/75/100 percent presets.">
+                                                    <Slider.Style>
+                                                        <Style TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
+                                                            <Setter Property="Foreground" Value="{Binding TintBrush}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Muted}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource Text3Brush}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Slider.Style>
+                                                </Slider>
+                                            </Grid>
+
+                                            <!-- Tabular Value Percentage (strikethrough when muted) -->
+                                            <TextBlock Grid.Column="3" Text="{Binding Volume, StringFormat={}{0}%}" VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,8,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoNumber}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Muted}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource Text3Brush}"/>
+                                                                <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+
+                                            <!-- Mute Icon Toggle -->
+                                            <CheckBox Grid.Column="4" Style="{StaticResource MuteIconToggle}" IsChecked="{Binding Muted}" Margin="0,0,2,0"
+                                                      AutomationProperties.Name="{Binding Name, StringFormat=Mute {0}}"/>
+
+                                            <!-- Favorite Star Toggle -->
+                                            <CheckBox Grid.Column="5" Style="{StaticResource FavoriteStarToggle}" IsChecked="{Binding Favorite}" Margin="0,0,2,0"
+                                                      AutomationProperties.Name="{Binding Name, StringFormat=Favorite {0}}"
+                                                      AutomationProperties.HelpText="Keep this application pinned at the top of the list."/>
+
+                                            <!-- Quick-Set Flyout Trigger (⋯) -->
+                                            <Button Grid.Column="6" Style="{StaticResource IconButton}" Click="QuickSetOpenClick"
+                                                    ToolTip="Quick set presets (25 / 50 / 75 / 100%)"
+                                                    AutomationProperties.Name="{Binding Name, StringFormat=Quick volume presets for {0}}">
+                                                <Path Data="{StaticResource IconMore}" Fill="{DynamicResource Text2Brush}" Width="14" Height="14" Stretch="Uniform"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="RowSurface" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource Surface3Brush}"/>
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- CONSOLE VIEW (Concept A Studio Console: horizontal hardware channel strips) -->
+                        <ScrollViewer x:Name="ConsoleScroll" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Padding="0,0,0,8">
+                            <ItemsControl x:Name="ConsoleAppList" ItemsSource="{Binding VisibleRows}" KeyboardNavigation.TabNavigation="Continue">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="StripCard" Width="128" Margin="0,0,10,0" CornerRadius="12" Background="{DynamicResource Surface1Brush}"
+                                                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1"
+                                                PreviewKeyDown="AppRowKeyDown" PreviewMouseRightButtonUp="AppRowRightClick" MouseLeftButtonDown="StripMouseDown">
+                                            <Grid>
+                                                <!-- Top tint wash gradient -->
+                                                <Border Height="86" VerticalAlignment="Top" CornerRadius="12,12,0,0" Background="{Binding TintWashBrush}" IsHitTestVisible="False"/>
+                                                <!-- 2px top accent stripe -->
+                                                <Border Height="2.5" VerticalAlignment="Top" Margin="10,0" CornerRadius="1.5" Background="{Binding TintBrush}" IsHitTestVisible="False"/>
+
+                                                <Grid Margin="10,14,10,12">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="240"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+
+                                                    <!-- 46px Icon Tile + Playing Dot -->
+                                                    <Grid Width="46" Height="46" HorizontalAlignment="Center" Margin="0,0,0,8">
+                                                        <Border CornerRadius="13" Background="{DynamicResource Surface2Brush}" BorderBrush="{Binding TintGlowBrush}" BorderThickness="1.5">
+                                                            <Grid>
+                                                                <TextBlock Text="{Binding ShortInitial}" FontWeight="SemiBold" FontSize="17" Foreground="{Binding TintBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                                <Image Source="{Binding Icon}" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                            </Grid>
+                                                        </Border>
+                                                        <Ellipse Width="10" Height="10" Fill="{DynamicResource SignalLowBrush}" Stroke="{DynamicResource Surface1Brush}" StrokeThickness="1.8"
+                                                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-1,-1">
+                                                            <Ellipse.Style>
+                                                                <Style TargetType="Ellipse">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Ellipse.Style>
+                                                        </Ellipse>
+                                                    </Grid>
+
+                                                    <!-- Name + Status -->
+                                                    <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,0,0,10">
+                                                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="106" ToolTip="{Binding Name}"/>
+                                                        <TextBlock Text="{Binding StatusLine}" FontSize="11.5" Foreground="{DynamicResource Text3Brush}" TextAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="106" Margin="0,1,0,0"/>
+                                                    </StackPanel>
+
+                                                    <!-- Vertical Fader Zone: Scale Ticks + Vertical ChannelFader + Stereo LED Meter -->
+                                                    <Grid Grid.Row="2" Margin="0,0,0,10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="26"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="16"/>
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <!-- 11px Mono Value Scale -->
+                                                        <Grid Grid.Column="0" Margin="0,6,2,6">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="*"/>
+                                                                <RowDefinition Height="*"/>
+                                                                <RowDefinition Height="*"/>
+                                                                <RowDefinition Height="*"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                            </Grid.RowDefinitions>
+                                                            <TextBlock Grid.Row="0" Text="100" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Top"/>
+                                                            <TextBlock Grid.Row="1" Text="75" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Top"/>
+                                                            <TextBlock Grid.Row="2" Text="50" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Top"/>
+                                                            <TextBlock Grid.Row="3" Text="25" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Top"/>
+                                                            <TextBlock Grid.Row="4" Text="0" FontFamily="{StaticResource FontMono}" FontSize="11" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom"/>
+                                                        </Grid>
+
+                                                        <!-- Vertical Channel Fader -->
+                                                        <Slider Grid.Column="1" Value="{Binding Volume, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center"
+                                                                AutomationProperties.Name="{Binding Name, StringFormat='{}{0} volume, percent'}"
+                                                                AutomationProperties.HelpText="Arrow keys change by 1 percent; Page Up and Page Down by 10; Home and End go to 0 and 100.">
+                                                            <Slider.Style>
+                                                                <Style TargetType="Slider" BasedOn="{StaticResource ChannelFader}">
+                                                                    <Setter Property="Foreground" Value="{Binding TintBrush}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Muted}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Text3Brush}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Slider.Style>
+                                                        </Slider>
+
+                                                        <!-- Vertical Stereo LED Meter (2 cols x 26 segments) -->
+                                                        <controls:LedMeter Grid.Column="2" Orientation="Vertical" Segments="26" Stereo="True"
+                                                                           PeakL="{Binding PeakL}" PeakR="{Binding PeakR}" HoldL="{Binding HoldL}" HoldR="{Binding HoldR}"
+                                                                           IsMuted="{Binding Muted}" Width="13" Margin="2,6,0,6"/>
+                                                    </Grid>
+
+                                                    <!-- 22px Mono Value Readout -->
+                                                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,10">
+                                                        <TextBlock Text="{Binding Volume}" FontSize="{DynamicResource StripValueSize}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource MonoNumber}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Muted}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Text3Brush}"/>
+                                                                            <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock Text="%" FontSize="12" Foreground="{DynamicResource Text3Brush}" VerticalAlignment="Bottom" Margin="2,0,0,3"/>
+                                                    </StackPanel>
+
+                                                    <!-- Bottom Toggles: M / ★ / ⋯ -->
+                                                    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center">
+                                                        <CheckBox Style="{StaticResource StripMuteToggle}" IsChecked="{Binding Muted}" Margin="0,0,4,0"
+                                                                  AutomationProperties.Name="{Binding Name, StringFormat=Mute {0}}"/>
+                                                        <CheckBox Style="{StaticResource StripFavoriteToggle}" IsChecked="{Binding Favorite}" Margin="0,0,4,0"
+                                                                  AutomationProperties.Name="{Binding Name, StringFormat=Favorite {0}}"/>
+                                                        <Button Style="{StaticResource IconButton}" Width="30" Height="26" MinWidth="30" MinHeight="26" Click="QuickSetOpenClick"
+                                                                Background="{DynamicResource Surface3Brush}" ToolTip="Quick set presets (25 / 50 / 75 / 100%)"
+                                                                AutomationProperties.Name="{Binding Name, StringFormat=Quick volume presets for {0}}">
+                                                            <Path Data="{StaticResource IconMore}" Fill="{DynamicResource Text2Brush}" Width="12" Height="12" Stretch="Uniform"/>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
                                             </Grid>
                                         </Border>
-                                        <StackPanel Grid.Column="1" Margin="6,0,8,0">
-                                            <WrapPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,10,2"/>
-                                                <Border Style="{StaticResource StatusBadge}" VerticalAlignment="Center" Margin="0,0,0,2">
-                                                    <TextBlock Text="{Binding ActivityText}" Style="{StaticResource SecondaryText}"/>
-                                                </Border>
-                                            </WrapPanel>
-                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource SecondaryText}" Margin="0,1,0,0"/>
-                                        </StackPanel>
-                                    </Grid>
-                                    <CheckBox Grid.Column="1" Content="Favorite" IsChecked="{Binding Favorite}" VerticalAlignment="Top"
-                                              AutomationProperties.Name="{Binding Name, StringFormat=Favorite {0}}" AutomationProperties.HelpText="Keep this application at the top of the list."/>
-                                    <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,6">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <Slider Value="{Binding Volume, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Name, StringFormat='{}{0} volume, percent'}"
-                                                AutomationProperties.HelpText="Arrow keys change by 1 percent; Page Up and Page Down by 10; Home and End go to 0 and 100. Changing volume keeps the current mute state."/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Volume, StringFormat={}{0}%}" MinWidth="48" Margin="12,0" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                                        <CheckBox Grid.Column="2" Style="{StaticResource MuteToggle}" IsChecked="{Binding Muted}" AutomationProperties.Name="{Binding Name, StringFormat=Mute {0}}"/>
-                                    </Grid>
-                                    <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" VerticalAlignment="Center">
-                                        <TextBlock Text="Signal" Style="{StaticResource SecondaryText}" VerticalAlignment="Center" Margin="0,0,8,2"/>
-                                        <ProgressBar Style="{StaticResource PeakMeter}" Value="{Binding Peak, Mode=OneWay}" Width="140" VerticalAlignment="Center" Margin="0,0,16,2"/>
-                                        <TextBlock Text="Quick set:" Style="{StaticResource SecondaryText}" VerticalAlignment="Center" Margin="0,0,8,2"/>
-                                        <Button Content="25%" Tag="25" Style="{StaticResource PresetPill}" Click="AppPresetClick" ToolTip="Duck this app to 25%"/>
-                                        <Button Content="50%" Tag="50" Style="{StaticResource PresetPill}" Click="AppPresetClick" ToolTip="Set this app to 50%"/>
-                                        <Button Content="75%" Tag="75" Style="{StaticResource PresetPill}" Click="AppPresetClick" ToolTip="Set this app to 75%"/>
-                                        <Button Content="100%" Tag="100" Style="{StaticResource PresetPill}" Click="AppPresetClick" ToolTip="Restore this app to 100%"/>
-                                    </WrapPanel>
-                                </Grid>
-                            </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter TargetName="StripCard" Property="BorderBrush" Value="{Binding TintBrush}"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <!-- Empty State Card -->
+                        <Border x:Name="Empty" Style="{StaticResource SubCard}" Visibility="Collapsed" Margin="0,6,0,4" Padding="20">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Surface3Brush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Margin="0,0,12,0">
+                                        <Image Source="Assets/studio-emblem.png" Width="26" Height="26"/>
+                                    </Border>
+                                    <TextBlock x:Name="EmptyTitle" Text="No audio sessions yet" FontSize="{DynamicResource SubheadingSize}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock x:Name="EmptyDescription" Text="Play some audio in an app, then rescan. Apps will also appear automatically." Style="{StaticResource SecondaryText}" Margin="0,2,0,0"/>
+                            </StackPanel>
                         </Border>
-                    </DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <!-- Empty State Card -->
-                <Border x:Name="Empty" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,0,0,12" Padding="20">
-                    <StackPanel>
-                        <WrapPanel VerticalAlignment="Center" Margin="0,0,0,6">
-                            <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" Margin="0,0,12,4">
-                                <Image Source="Assets/studio-emblem.png" Width="34" Height="34"/>
-                            </Border>
-                            <TextBlock x:Name="EmptyTitle" Text="No audio sessions yet" FontSize="{DynamicResource HeadingSize}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        </WrapPanel>
-                        <TextBlock x:Name="EmptyDescription" Text="Play some audio in an app, then rescan. Apps will also appear automatically." Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
-
-                <!-- Session Persistence Card -->
-                <Border Style="{StaticResource Card}" Margin="0,6,0,0" Padding="14,12">
-                    <StackPanel>
-                        <CheckBox x:Name="Remember" Click="RememberClick" AutomationProperties.Name="Remember my volume changes">
-                            <TextBlock Text="Remember my volume changes" FontWeight="SemiBold"/>
-                        </CheckBox>
-                        <TextBlock Text="Automatically restore the volume and mute balance you set here whenever apps create new audio sessions." Style="{StaticResource SecondaryText}" Margin="8,4,8,2"/>
-                    </StackPanel>
-                </Border>
-                <TextBlock Style="{StaticResource SecondaryText}" Text="Keyboard: Tab to move · Arrows to adjust · PageUp/PageDown ±10% · Space to toggle · F5 to rescan" Margin="0,14,0,4"/>
-            </StackPanel>
+            </Grid>
         </ScrollViewer>
-        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Margin="4,10,12,0" Padding="0,10,0,0">
-            <TextBlock x:Name="Status" Style="{StaticResource SecondaryText}" Text="Connecting to Windows audio…" AutomationProperties.LiveSetting="Polite"/>
+
+        <!-- Footer Bar: Remember ToggleSwitch + Status -->
+        <Border Grid.Row="2" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource Surface1Brush}" Padding="18,9">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <CheckBox x:Name="Remember" Style="{StaticResource ToggleSwitch}" Click="RememberClick"
+                          AutomationProperties.Name="Remember my volume changes"
+                          ToolTip="Automatically restore the volume and mute balance you set here whenever apps create new audio sessions.">
+                    <TextBlock Text="Remember my volume changes" FontSize="{DynamicResource SmallSize}" TextWrapping="NoWrap"/>
+                </CheckBox>
+                <TextBlock x:Name="Status" Grid.Column="1" Style="{StaticResource TertiaryText}" Text="Connecting to Windows audio…"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="16,0,0,0"
+                           AutomationProperties.LiveSetting="Polite"/>
+            </Grid>
         </Border>
+
+        <!-- Shared Quick-Set Flyout Popup (replaces 4 pills per app row) -->
+        <Popup x:Name="QuickSetPopup" StaysOpen="False" AllowsTransparency="True" Placement="Bottom" PopupAnimation="Fade">
+            <Border Background="{DynamicResource FlyoutBrush}" BorderBrush="{DynamicResource LineStrongBrush}" BorderThickness="1" CornerRadius="10" Padding="8,6" Margin="6">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270" Color="#000000" Opacity="{DynamicResource PanelShadowOpacity}"/>
+                </Border.Effect>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Quick set" Style="{StaticResource TertiaryText}" VerticalAlignment="Center" Margin="2,0,8,0"/>
+                    <Button Content="25" Tag="25" Style="{StaticResource PresetSegmentButton}" Click="QuickSetPresetClick" Margin="0,0,3,0"/>
+                    <Button Content="50" Tag="50" Style="{StaticResource PresetSegmentButton}" Click="QuickSetPresetClick" Margin="0,0,3,0"/>
+                    <Button Content="75" Tag="75" Style="{StaticResource PresetSegmentButton}" Click="QuickSetPresetClick" Margin="0,0,3,0"/>
+                    <Button Content="100" Tag="100" Style="{StaticResource PresetSegmentButton}" Click="QuickSetPresetClick"/>
+                </StackPanel>
+            </Border>
+        </Popup>
     </Grid>
 </Window>
