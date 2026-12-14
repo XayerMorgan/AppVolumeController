@@ -6,54 +6,160 @@
 <meta name="color-scheme" content="light dark">
 <title>App Volume Controller — User help</title>
 <style>
-:root{color-scheme:light dark;--bg:#f4f7fb;--panel:#fff;--text:#17263b;--muted:#4a5d73;--accent:#006b60;--border:#63778f}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1525;--panel:#172237;--text:#f1f5fb;--muted:#b4c2d4;--accent:#71dac8;--border:#8093ac}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.65 system-ui,"Segoe UI",sans-serif}main{max-width:58rem;margin:auto;padding:2rem 1.25rem 4rem}h1{font-size:clamp(2rem,5vw,3rem);line-height:1.15;margin:.4rem 0 1rem}h2{font-size:1.55rem;margin-top:2.5rem;line-height:1.3}h3{font-size:1.1rem;margin-top:1.6rem}a{color:var(--accent);text-underline-offset:.18em}a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}nav,.card{background:var(--panel);border:1px solid var(--border);border-radius:.75rem;padding:1rem 1.25rem}nav ul{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;list-style:none;padding:0;margin:.5rem 0}nav a{display:inline-block;padding:.2rem 0}.eyebrow{font-weight:700;color:var(--accent);letter-spacing:.06em}.lead{color:var(--muted);font-size:1.1rem}li{margin:.4rem 0}code,kbd{background:var(--panel);border:1px solid var(--border);border-radius:.25rem;padding:.05rem .3rem;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--border);padding:.65rem .5rem}th{font-weight:700}details{border-bottom:1px solid var(--border);padding:1rem 0}summary{cursor:pointer;font-weight:600;padding:.25rem 0}.skip{position:absolute;left:1rem;top:-5rem;background:var(--panel);padding:.75rem}.skip:focus{top:1rem}footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color:var(--muted);font-size:.9rem}@media(forced-colors:active){a:focus-visible,summary:focus-visible{outline-color:Highlight}nav,.card,code,kbd{border-color:CanvasText}}@media print{body{background:#fff;color:#000}nav,.skip{display:none}main{max-width:none;padding:0}details{break-inside:avoid}a{color:#000}}
+:root{color-scheme:light dark;--bg:#eff2f7;--panel:#ffffff;--sub:#f7f9fc;--text:#152030;--muted:#45556b;--accent:#006b60;--border:#c7d2e0;--line:#64768c}
+@media(prefers-color-scheme:dark){:root{--bg:#0f131b;--panel:#141a24;--sub:#1a2230;--text:#eef2f8;--muted:#a9b4c4;--accent:#ffb224;--border:#2b3648;--line:#5b6a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.65 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+main{max-width:58rem;margin:auto;padding:2rem 1.25rem 4rem}
+h1{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:clamp(2rem,5vw,2.8rem);line-height:1.15;margin:.35rem 0 .9rem}
+h2{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:1.45rem;margin-top:2.4rem;line-height:1.3}
+h3{font-size:1.08rem;margin-top:1.5rem}
+a{color:var(--accent);text-underline-offset:.18em}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+nav,.card{background:var(--panel);border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.35rem}
+nav ul{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;list-style:none;padding:0;margin:.55rem 0 0}
+nav a{display:inline-block;padding:.2rem 0}
+.eyebrow{font-weight:700;color:var(--accent);letter-spacing:.08em;font-size:.85rem;margin:0}
+.lead{color:var(--muted);font-size:1.08rem;margin-top:0}
+li{margin:.45rem 0}
+code,kbd{background:var(--sub);border:1px solid var(--border);border-radius:.3rem;padding:.06rem .35rem;font-family:"Cascadia Mono",Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;margin-top:.6rem}
+th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--border);padding:.65rem .55rem}
+th{font-weight:600;color:var(--muted);font-size:.92rem}
+details{border-bottom:1px solid var(--border);padding:.95rem 0}
+summary{cursor:pointer;font-weight:600;padding:.2rem 0}
+.skip{position:absolute;left:1rem;top:-5rem;background:var(--panel);padding:.75rem;border:1px solid var(--border);border-radius:.5rem}
+.skip:focus{top:1rem}
+footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color:var(--muted);font-size:.9rem}
+@media(forced-colors:active){a:focus-visible,summary:focus-visible{outline-color:Highlight}nav,.card,code,kbd{border-color:CanvasText}}
+@media print{body{background:#fff;color:#000}nav,.skip{display:none}main{max-width:none;padding:0}details{break-inside:avoid}a{color:#000}}
 </style>
 </head>
 <body>
 <a class="skip" href="#start">Skip to getting started</a>
 <main>
-<header><p class="eyebrow">APP VOLUME CONTROLLER</p><h1>Your sound, your way.</h1><p class="lead">Find your apps, balance their volume, and make the mixer comfortable to use. This guide works offline; links to GitHub require an internet connection.</p></header>
-<nav aria-label="Help topics"><strong>In this guide</strong><ul><li><a href="#start">Get started</a></li><li><a href="#controls">Volume controls</a></li><li><a href="#appearance">Appearance</a></li><li><a href="#keyboard">Keyboard</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#settings">Your settings</a></li><li><a href="#support">Get help</a></li></ul></nav>
-<section id="start"><h2>Get started</h2>
-<p>You need Windows 10 22H2 (build 19045) or Windows 11 and a playback device. Intel/AMD 64-bit PCs are tested. Windows on ARM is unverified. The installer and portable package include .NET, so no separate runtime installation is needed.</p>
-<ol><li>Download the <strong>Setup.exe</strong> from the <a href="https://github.com/XayerMorgan/AppVolumeController/releases">official releases page</a>. GitHub's automatically generated “Source code” archives are for developers.</li><li>Run the installer. It installs for your account and offers an optional desktop shortcut.</li><li>Open <strong>App Volume Controller</strong> from the Start menu.</li><li>Play audio in an app. It should appear within about three seconds; choose <strong>Rescan</strong> to check immediately.</li><li>Adjust that app's slider or toggle <strong>Mute</strong>.</li></ol>
+<header>
+<p class="eyebrow">APP VOLUME CONTROLLER</p>
+<h1>Your sound, your way.</h1>
+<p class="lead">Balance per-app volume with live stereo LED meters, switch between Refined Native and Studio Console views, and make the mixer comfortable to use. This guide works offline; links to GitHub require an internet connection.</p>
+</header>
+
+<nav aria-label="Help topics">
+<strong>In this guide</strong>
+<ul>
+<li><a href="#start">Get started</a></li>
+<li><a href="#views">List &amp; Console views</a></li>
+<li><a href="#controls">Volume &amp; meters</a></li>
+<li><a href="#appearance">Appearance &amp; Mica</a></li>
+<li><a href="#keyboard">Keyboard shortcuts</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#settings">Your settings</a></li>
+<li><a href="#support">Get help</a></li>
+</ul>
+</nav>
+
+<section id="start">
+<h2>Get started</h2>
+<p>You need Windows 10 22H2 (build 19045) or Windows 11 and a playback device. Windows 11 22H2+ supports the translucent <strong>Mica</strong> window backdrop; Windows 10 and High contrast automatically use solid surfaces. Intel/AMD 64-bit PCs are tested; Windows on ARM is unverified. The installer and portable package include .NET, so no separate runtime installation is needed.</p>
+<ol>
+<li>Download <strong>Setup.exe</strong> from the <a href="https://github.com/XayerMorgan/AppVolumeController/releases">official releases page</a>. GitHub's automatically generated “Source code” archives are for developers.</li>
+<li>Run the installer. It installs for your account and offers an optional desktop shortcut.</li>
+<li>Open <strong>App Volume Controller</strong> from the Start menu.</li>
+<li>Play audio in an app. It appears within about three seconds; choose <strong>Rescan</strong> (<kbd>F5</kbd>) in the title bar to check immediately.</li>
+<li>Adjust that app's fader or toggle <strong>Mute</strong>.</li>
+</ol>
 <div class="card"><strong>About this release</strong><p>The release is unsigned, so Windows may show an unknown-publisher or SmartScreen warning. Check that your download comes from the official repository before deciding whether to run it. Do not disable Windows security protections to install the app.</p></div>
-<h3>Prefer a portable copy?</h3><p>Download <strong>Portable.zip</strong>, extract the entire archive, then run <code>AppVolumeController.exe</code>. Keep its files together. It stores preferences in the same location as the installed version.</p>
+<h3>Prefer a portable copy?</h3>
+<p>Download <strong>Portable.zip</strong>, extract the entire archive, then run <code>AppVolumeController.exe</code>. Keep its files together. It stores preferences in the same location as the installed version.</p>
 </section>
-<section id="controls"><h2>Volume controls</h2>
-<ul><li><strong>Application sliders:</strong> set an app's volume from 0% to 100%. Changing volume does not clear mute.</li><li><strong>Mute / Muted:</strong> a checked box and the word “Muted” mean mute is enabled. Clear it to restore sound.</li><li><strong>Favorite:</strong> keeps an app near the top. Sorting waits until keyboard focus leaves the app cards so the control you are using stays in place. Black Desert Online and Discord are favorites by default.</li><li><strong>Find an app:</strong> filters by name. Clear removes the search text; “Favorites only” is a separate filter.</li><li><strong>Master output:</strong> controls your current Windows default multimedia playback device. Use the <strong>Output device</strong> selector to switch the Windows default output (for multimedia and voice chat), or use <strong>Test sound</strong> and <strong>Test left / right</strong> to verify audio playback and stereo channels. Per-app rows can include sessions on other active playback devices.</li><li><strong>Remember my volume changes:</strong> restores volume and mute values you changed here when apps create new sessions. It is off by default. Enabling it does not immediately overwrite already connected sessions.</li></ul>
-<h3>One app, several sessions</h3><p>Sessions with the same executable name are grouped, including sessions on different devices. A slider change applies to all of them. The displayed volume comes from the first session. “Different volumes” or “Some muted” indicates a mixed state; the mute checkbox is checked only when all grouped sessions are muted. Moving the slider aligns the session volumes.</p>
-<p>The list refreshes automatically. Quiet apps may remain visible while their audio sessions still exist. Automatic refresh pauses during dragging and briefly after keyboard adjustments.</p>
+
+<section id="views">
+<h2>List &amp; Studio Console views</h2>
+<p>Use the <strong>List | Console</strong> toggle in the title bar (or in <strong>Appearance</strong>) to switch layouts anytime:</p>
+<ul>
+<li><strong>List (Refined Native):</strong> compact one-line app rows with high-resolution app icons, a live green signal glow band behind each tinted fader, tabular percentage readouts, and compact mute, favorite, and quick-set controls. At 1000 px or wider, the Master deck and Output devices card sit on the left while Apps fill the right; narrower windows stack cleanly into one column.</li>
+<li><strong>Console (Studio strips):</strong> horizontal scrollable hardware-style channel strips with app-tinted top stripes, vertical metal-cap faders, 26-segment stereo LED meters, and a glowing rotary <strong>Master Output</strong> knob. Drag the knob vertically, scroll with the mouse wheel (±2%), or use keyboard arrow keys.</li>
+</ul>
 </section>
-<section id="appearance"><h2>Appearance and accessibility</h2>
-<p>Choose <strong>Appearance</strong> or press <kbd>Ctrl</kbd> + <kbd>,</kbd>.</p>
-<ul><li><strong>Theme:</strong> System follows the Windows app theme; Light, Warm Cream, Dark, Steam Deck, Cyber Neon, Emerald Night, and High contrast provide explicit studio and gaming backdrops. Active Windows high contrast always takes priority and uses your system colors.</li><li><strong>Accent palette:</strong> choose Teal, Blue, Ice, Violet, Magenta, Crimson, Orange, Amber, Lime, Emerald, or Custom. Custom colors use a hash plus six hexadecimal digits, such as <code>#14B8A6</code>. Choose Apply color to preview.</li><li><strong>Readable colors:</strong> the app adjusts the displayed accent shade for contrast in each theme. The preview shows the effective color; your requested custom color remains saved.</li><li><strong>Text size:</strong> choose 100%, 125%, 150%, or 200%. Windows display scaling also applies; scroll to reach content at larger sizes.</li></ul>
-<p>Changes preview immediately. <strong>Save changes</strong> keeps them. <strong>Cancel</strong>, <kbd>Esc</kbd>, or closing the dialog restores the previous appearance. <strong>Reset appearance</strong> previews defaults; save to keep the reset. Audio settings and favorites are not reset.</p>
-<p>Controls have keyboard focus indicators and application-specific screen-reader labels. Mute and favorites use checkmarks and text as well as color. There are no interface animations. Hands-on screen-reader and multi-monitor scaling feedback is welcome.</p>
+
+<section id="controls">
+<h2>Volume controls &amp; live meters</h2>
+<ul>
+<li><strong>Application faders:</strong> set an app's volume from 0% to 100%, tinted to match the app's icon. Changing volume keeps the current mute state.</li>
+<li><strong>Live stereo LED meters:</strong> read WASAPI left/right peak levels at 30 fps with instant attack, smooth dB-linear release, and 1.2-second peak-hold ticks. Silent channels rest in a dim standby state, and meter polling pauses automatically when the window is minimized.</li>
+<li><strong>Quick-set presets (25 / 50 / 75 / 100%):</strong> click the <strong>⋯</strong> button on any app row or channel strip, right-click the row, or press <kbd>Shift</kbd>+<kbd>F10</kbd> to open the Quick set flyout. You can also press keys <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd>, or <kbd>4</kbd> while an app row is focused.</li>
+<li><strong>Mute:</strong> toggles mute with a red icon wash and strikethrough percentage. Clearing mute restores sound.</li>
+<li><strong>Favorite (★):</strong> pins an app to the top of the list. Sorting waits until keyboard focus leaves the app list so your current control never jumps away.</li>
+<li><strong>Filters &amp; Search:</strong> use the <strong>All · Favorites · Playing</strong> segmented control to filter active apps, or press <kbd>Ctrl</kbd>+<kbd>F</kbd> to search by name (<kbd>Esc</kbd> clears search).</li>
+<li><strong>Master output &amp; devices:</strong> controls your Windows default multimedia playback device. Switch the Windows default output from the dropdown or the <strong>Output devices</strong> list, and use <strong>Test sound</strong> or <strong>Left / Right</strong> to verify playback and stereo channels.</li>
+<li><strong>Remember my volume changes:</strong> toggle switch in the footer. When enabled, restores volume and mute levels you set here whenever apps create new audio sessions. It is off by default and does not overwrite already connected sessions when turned on.</li>
+</ul>
+<h3>One app, several sessions</h3>
+<p>Sessions with the same executable name are grouped, including sessions across different active playback devices. Moving the fader updates all of them. “Mixed” or “Some muted” indicates sessions with different values; mute is active when all grouped sessions are muted.</p>
+<p>The session list refreshes every 3 seconds and pauses automatically while dragging, using dropdowns or flyouts, or adjusting with the keyboard.</p>
 </section>
-<section id="keyboard"><h2>Keyboard shortcuts</h2>
-<table><caption>Navigate and control the mixer without a mouse</caption><thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead><tbody>
-<tr><td>Tab / Shift+Tab</td><td>Move between controls.</td></tr><tr><td>Arrow keys</td><td>Change a focused slider by 1%, or select a radio option.</td></tr><tr><td>Page Up / Page Down</td><td>Change a focused slider by 10%.</td></tr><tr><td>Home / End</td><td>Set a focused slider to 0% / 100%.</td></tr><tr><td>Space</td><td>Toggle a focused checkbox.</td></tr><tr><td>Ctrl+F</td><td>Focus app search.</td></tr><tr><td>Esc in search</td><td>Clear the search text.</td></tr><tr><td>F5</td><td>Rescan audio sessions.</td></tr><tr><td>Ctrl+,</td><td>Open appearance settings.</td></tr><tr><td>Esc in appearance</td><td>Cancel the appearance preview.</td></tr><tr><td>F1 in the mixer</td><td>Open this offline guide in your default browser.</td></tr>
-</tbody></table></section>
-<section id="troubleshooting"><h2>Troubleshooting</h2>
-<details open><summary>An app is missing</summary><p>Play audio in that app, clear the search, turn off Favorites only, then choose Rescan. The app must create a Windows playback session. Microphones and applications using exclusive-mode audio are not controlled here.</p></details>
-<details><summary>The slider moves but I cannot hear sound</summary><p>Check the app's Mute checkbox, master output mute and volume, the app's own volume, and the selected Windows output device. The per-app slider does not automatically unmute an app. An app may be playing through a different output from the default device shown in Master output.</p></details>
-<details><summary>A device is unavailable or the output changed</summary><p>Reconnect the device or choose a working output in Windows Sound settings, then rescan. The master label follows the default device. When no default device is available, master controls are disabled.</p></details>
-<details><summary>My volume settings came back after restarting an app</summary><p>If Remember my volume changes is enabled, saved values are restored for new sessions. Turn it off to stop restoration. This does not delete saved values or immediately alter existing sessions.</p></details>
-<details><summary>A custom accent looks lighter or darker than the color I typed</summary><p>The app adjusts its displayed shade to keep text and controls readable. The requested color is retained, while the palette preview shows the effective shade. Windows high contrast overrides custom accents.</p></details>
-<details><summary>Settings cannot be saved</summary><p>The app needs write access to <code>%LOCALAPPDATA%\AppVolumeController</code>. Check available disk space and that folder's permissions. An inline error means the current changes may not survive a restart. Appearance stays open after a save error so you can retry or cancel.</p></details>
-<details><summary>The portable app does not start</summary><p>Extract the complete ZIP before launching the executable; copying only the EXE leaves out required runtime files. Check the Windows requirements above. If it still fails, report the exact error and release version.</p></details>
-<details><summary>Help does not open</summary><p>Open <code>HELP.html</code> in the app's installation folder with a browser, or read the <a href="https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/USER-GUIDE.md">online user guide</a>. If the file is missing, reinstall or re-extract the complete portable archive.</p></details>
+
+<section id="appearance">
+<h2>Appearance, Mica backdrop &amp; accessibility</h2>
+<p>Choose <strong>Appearance</strong> in the title bar or press <kbd>Ctrl</kbd>+<kbd>,</kbd>.</p>
+<ul>
+<li><strong>Theme:</strong> <strong>System</strong> follows Windows light or dark mode; <strong>Light</strong>, <strong>Warm Cream</strong>, <strong>Dark</strong>, <strong>Studio</strong>, <strong>Steam Deck</strong>, <strong>Cyber Neon</strong>, <strong>Emerald Night</strong>, and <strong>High contrast</strong> provide explicit skins. Active Windows high contrast always takes priority and disables glows, gradients, shadows, and Mica.</li>
+<li><strong>Mixer layout:</strong> choose <strong>List (Refined Native)</strong> or <strong>Console (Studio strips)</strong>.</li>
+<li><strong>Window backdrop:</strong> choose <strong>Mica (Windows 11)</strong> for a translucent desktop surface on Windows 11 22H2+, or <strong>Solid</strong> for an opaque background.</li>
+<li><strong>Accent palette:</strong> choose Teal, Blue, Ice, Violet, Magenta, Crimson, Orange, Amber, Lime, Emerald, or Custom (<code>#RRGGBB</code>). Every theme and accent pair is automatically checked to meet WCAG 4.5:1 text and 3:1 control contrast.</li>
+<li><strong>Text size:</strong> choose 100%, 125%, 150%, or 200%. Windows display scaling is also supported, and layouts stack cleanly without horizontal clipping.</li>
+</ul>
+<p>Changes preview live. <strong>Save changes</strong> keeps them; <strong>Cancel</strong>, <kbd>Esc</kbd>, or closing the window restores your previous settings. <strong>Reset appearance</strong> previews defaults without resetting your audio preferences or favorites.</p>
+<p>All controls expose visible 2 px focus rings, screen-reader names, and non-color state cues. Hover and press transitions honor Windows <strong>Animation effects</strong> (shortening to instant when animations are disabled).</p>
 </section>
-<section id="settings"><h2>Your settings, updates, and removal</h2>
-<p>Favorites, remembered volume/mute values, and appearance preferences are stored in <code>%LOCALAPPDATA%\AppVolumeController\preferences.json</code>. The file contains application identifiers and settings. You can copy it as a backup while the app is closed.</p>
-<p>To update, close the app and run the newer installer. To remove it, use <strong>Windows Settings → Apps → Installed apps → App Volume Controller</strong> (Apps &amp; features on Windows 10). Uninstall keeps your preferences for a later reinstall. To reset all settings deliberately, close the app and rename <code>preferences.json</code> to <code>preferences.backup.json</code>; the next launch uses defaults.</p>
-<p>The app works locally and does not upload your app list or settings. It installs no background service, startup task, telemetry, or automatic updater. Closing the window stops the app. The user guide opens locally; following GitHub links uses your browser's internet connection.</p>
+
+<section id="keyboard">
+<h2>Keyboard shortcuts</h2>
+<table>
+<caption>Navigate and control the mixer without a mouse</caption>
+<thead><tr><th scope="col">Shortcut</th><th scope="col">Action</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Move between controls.</td></tr>
+<tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Adjust a focused fader or master knob by 1%, or change a radio option.</td></tr>
+<tr><td><kbd>Page Up</kbd> / <kbd>Page Down</kbd></td><td>Adjust a focused fader or master knob by 10%.</td></tr>
+<tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Set a focused fader or master knob to 0% / 100%.</td></tr>
+<tr><td><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd></td><td>Apply 25% / 50% / 75% / 100% preset to a focused app row or strip.</td></tr>
+<tr><td><kbd>Shift</kbd>+<kbd>F10</kbd></td><td>Open the Quick set flyout on a focused app row or strip.</td></tr>
+<tr><td><kbd>Space</kbd></td><td>Toggle a focused mute, favorite, or Remember switch.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Focus app search.</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Close the Quick set flyout, clear focused search text, or cancel Appearance.</td></tr>
+<tr><td><kbd>F5</kbd></td><td>Rescan audio sessions immediately.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Open Appearance &amp; accessibility settings.</td></tr>
+<tr><td><kbd>F1</kbd></td><td>Open this offline guide in your default browser.</td></tr>
+</tbody>
+</table>
 </section>
-<section id="support"><h2>Get help or contribute</h2><p>For a bug or accessibility issue, use the <a href="https://github.com/XayerMorgan/AppVolumeController/issues/new/choose">GitHub issue forms</a>. Include the app version from your download, Windows version, installation type, relevant app/output device, reproduction steps, and expected versus actual behavior. For accessibility issues include the screen reader, text size, and display scaling. Omit private audio, passwords, and full preferences files.</p>
-<p>The source is available under the MIT license. See the <a href="https://github.com/XayerMorgan/AppVolumeController">repository</a> for source code, build instructions, and contribution guidance. Download future builds from <a href="https://github.com/XayerMorgan/AppVolumeController/releases">Releases</a>.</p></section>
+
+<section id="troubleshooting">
+<h2>Troubleshooting</h2>
+<details open><summary>An app is missing</summary><p>Play audio in that app, clear the search box, switch the filter to <strong>All</strong>, then choose <strong>Rescan</strong> (<kbd>F5</kbd>). The app must create a Windows playback session. Microphones and applications using exclusive-mode audio are outside the app's scope.</p></details>
+<details><summary>The fader moves but I cannot hear sound</summary><p>Check the app's Mute toggle, master output mute and volume, the app's own internal volume, and the selected Windows output device. Moving an app's fader does not automatically unmute it.</p></details>
+<details><summary>Mica translucency is not showing</summary><p>Mica requires Windows 11 22H2 (build 22621) or newer, Windows transparency effects enabled, High contrast turned off, and <strong>Window backdrop</strong> set to <strong>Mica</strong> in Appearance. On Windows 10, the app automatically uses a solid surface.</p></details>
+<details><summary>A device is unavailable or the output changed</summary><p>Reconnect the device or choose a working output in Windows Sound settings, then rescan. When no default device is available, master controls are disabled.</p></details>
+<details><summary>My volume settings came back after restarting an app</summary><p>When <strong>Remember my volume changes</strong> is enabled in the footer, saved values are restored for new sessions. Turn the toggle off to stop automatic restoration.</p></details>
+<details><summary>A custom accent looks lighter or darker than the hex code I typed</summary><p>The app adjusts the displayed shade to maintain WCAG 4.5:1 text and 3:1 control contrast on every surface. Your original hex value remains saved, while the preview shows the effective shade.</p></details>
+<details><summary>Settings cannot be saved</summary><p>The app writes to <code>%LOCALAPPDATA%\AppVolumeController</code>. Check disk space and folder permissions. Appearance stays open after a save error so you can retry or cancel.</p></details>
+<details><summary>Help does not open</summary><p>Open <code>HELP.html</code> in the app's folder directly in your browser, or view the <a href="https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/USER-GUIDE.md">online user guide</a>.</p></details>
+</section>
+
+<section id="settings">
+<h2>Your settings, updates, and removal</h2>
+<p>Favorites, remembered volume/mute values, and appearance preferences (including theme, view layout, and backdrop) are stored in <code>%LOCALAPPDATA%\AppVolumeController\preferences.json</code>.</p>
+<p>To update, close the app and run the newer installer. To remove it, use <strong>Windows Settings → Apps → Installed apps → App Volume Controller</strong> (Apps &amp; features on Windows 10). Uninstall preserves your preferences file for a later reinstall.</p>
+<p>Everything runs locally with no background service, startup task, telemetry, or automatic updater. Closing the window stops the app completely.</p>
+</section>
+
+<section id="support">
+<h2>Get help or contribute</h2>
+<p>For bug reports or accessibility feedback, use the <a href="https://github.com/XayerMorgan/AppVolumeController/issues/new/choose">GitHub issue forms</a>. Include the app version, Windows version, installation type, affected app/output device, and steps to reproduce. Omit private audio, passwords, and full preferences files.</p>
+<p>Source code is available under the MIT license at <a href="https://github.com/XayerMorgan/AppVolumeController">github.com/XayerMorgan/AppVolumeController</a>.</p>
+</section>
+
 <footer>App Volume Controller · MIT license · Third-party notices are included in the application's licenses folder.</footer>
 </main>
 </body>

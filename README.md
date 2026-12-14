@@ -2,20 +2,26 @@
 
 # App Volume Controller
 
-A native Windows volume mixer for balancing games, voice chat, browsers, and other apps. Set per-app volume and mute, keep favorites close, and choose a readable theme that suits you.
+A native Windows volume mixer designed like a piece of studio hardware. Balance games, voice chat, browsers, and media apps with live stereo LED meters, per-app icon tinting, a **Refined Native** list view, an optional **Studio Console** channel-strip view, and Windows 11 Mica backdrop support.
 
 **[Download v1.0.0](https://github.com/XayerMorgan/AppVolumeController/releases/tag/v1.0.0)** · **[User guide](docs/USER-GUIDE.md)** · **[Report a problem](https://github.com/XayerMorgan/AppVolumeController/issues/new/choose)**
 
-![App volume mixer in dark mode, showing sample applications](docs/images/mixer-dark.png)
+### Refined Native (Dark)
+
+![App Volume Controller in Dark Refined Native list view with live stereo LED meters and per-app tinted faders](docs/images/mixer-dark.png)
+
+### Studio Console View
+
+![App Volume Controller in Studio Console view with rotary master knob, vertical channel faders, and stereo LED meters](docs/images/mixer-console.png)
 
 ## Install and start
 
 1. Open [Releases](https://github.com/XayerMorgan/AppVolumeController/releases) and download **AppVolumeController-1.0.0-win-x64-Setup.exe**.
 2. Run it and follow the installer. A desktop shortcut is optional.
 3. Open **App Volume Controller** from the Start menu.
-4. Play some audio in an app, then adjust its slider. Apps appear automatically; **Rescan** checks immediately.
+4. Play some audio in an app, then adjust its fader. Apps appear automatically; **Rescan** (`F5`) checks immediately.
 
-Requires **Windows 10 22H2 (build 19045) or Windows 11**, with an x64-compatible PC and a playback device. Intel/AMD x64 is tested; Windows on ARM is unverified. The installer includes .NET and installs for your account without administrator access. No login is required.
+Requires **Windows 10 22H2 (build 19045) or Windows 11**, with an x64-compatible PC and a playback device. Windows 11 22H2+ enables the translucent **Mica** backdrop (with automatic solid fallback on Windows 10 and in High contrast). Intel/AMD x64 is tested; Windows on ARM is unverified. The installer includes .NET and installs for your account without administrator access. No login is required.
 
 **Unsigned release:** Windows may display an unknown-publisher or SmartScreen warning. Download only from the official release page and decide whether you trust the release before running it. SHA-256 checksums are included; they are not a digital signature.
 
@@ -23,18 +29,24 @@ Prefer no installer? Download **Portable.zip**, extract the entire archive, and 
 
 ## What it does
 
-- Adjust volume and mute for each application, including grouped sessions across active playback devices, with live VU peak level meters and quick-duck presets (`25%`, `50%`, `75%`, `100%`).
-- Switch your Windows default playback device (for multimedia and voice chat) and play built-in harmonic chime or left/right stereo test sounds directly from the Master output deck.
-- Find apps with search, mark favorites, filter to favorites only, or reset/unmute all apps with one click.
-- Optionally restore volume/mute changes when apps create new audio sessions.
-- Choose from 8 studio and gaming themes (`System`, `Light`, `Warm Cream`, `Dark`, `Steam Deck`, `Cyber Neon`, `Emerald Night`, `High contrast`), 10 preset accent colors (`Teal`, `Blue`, `Ice`, `Violet`, `Magenta`, `Crimson`, `Orange`, `Amber`, `Lime`, `Emerald`) or custom hex (`#RRGGBB`), and text sizes up to 200%.
-- Navigate with the keyboard using visible focus and application-specific screen-reader labels.
+- **Two mixer layouts:** Switch anytime between **List (Refined Native)** for compact one-line rows with live signal glow behind each fader, and **Console (Studio strips)** for vertical hardware faders, segmented stereo LED meters, and a glowing rotary master knob.
+- **Live stereo LED meters:** 30 fps WASAPI L/R peak metering with instant attack, smooth dB-linear release, 1.2 s peak-hold ticks, and a calm standby state when silent (paused automatically while minimized).
+- **Per-app color identity:** Extracts high-resolution executable icons and a contrast-safe dominant tint for each app's fader, icon glow, and channel strip stripe.
+- **Fast presets & filtering:** Open the **Quick set** flyout (`25% / 50% / 75% / 100%`) via `⋯`, right-click, or `Shift+F10` — or press keys `1`–`4` on any focused app row. Filter instantly by **All**, **Favorites**, or **Playing**, or search with `Ctrl+F`.
+- **Master output deck:** Switch your Windows default playback device (for multimedia and voice chat) from the dropdown or Output devices list, and play built-in harmonic chime or left/right stereo test sounds.
+- **Session persistence:** Optionally remember and restore volume/mute levels whenever apps create new audio sessions.
+- **9 themes, 10+ accents, and Mica:** Choose from `System`, `Light`, `Warm Cream`, `Dark`, `Studio`, `Steam Deck`, `Cyber Neon`, `Emerald Night`, and `High contrast`, 10 preset accents or custom hex (`#RRGGBB`), **Mica / Solid** backdrop, and text scaling up to 200%. Every palette is contrast-checked for WCAG 4.5:1 text and 3:1 control contrast.
+- **Accessible by design:** Full keyboard navigation, solid 2 px focus rings, application-specific screen-reader labels, and automatic support for Windows "Animation effects" (reduced motion) and High contrast.
 
 There is no background service, startup task, telemetry, or automatic updater. Preferences stay on your PC. Microphones and exclusive-mode audio are outside the app's scope.
 
-![Appearance settings with theme, accent palette, and text-size controls](docs/images/appearance.png)
+### Light Theme & Appearance Settings
 
-Screenshots use sample applications and values, not a user's live audio sessions.
+| Light Mode (Refined Native) | Appearance & Accessibility |
+| --- | --- |
+| ![App Volume Controller in Light mode](docs/images/mixer-light.png) | ![Appearance settings with Studio theme, List/Console layout, Mica backdrop, and accent palettes](docs/images/appearance.png) |
+
+*Screenshots use sample applications and values, not a user's live audio sessions.*
 
 ## Help and support
 
