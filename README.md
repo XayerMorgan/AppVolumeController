@@ -8,11 +8,11 @@ A native Windows volume mixer designed like a piece of studio hardware. Balance 
 
 ### Refined Native (Dark)
 
-![App Volume Controller in Dark Refined Native list view with live stereo LED meters and per-app tinted faders](docs/images/mixer-dark.png)
+![App Volume Controller in Dark Refined Native list view with live stereo LED meters and per-app tinted faders](docs/images/mixer-refined-dark.png)
 
 ### Studio Console View
 
-![App Volume Controller in Studio Console view with rotary master knob, vertical channel faders, and stereo LED meters](docs/images/mixer-console.png)
+![App Volume Controller in Studio Console view with rotary master knob, vertical channel faders, and stereo LED meters](docs/images/mixer-studio-console.png)
 
 ## Install and start
 
@@ -44,7 +44,7 @@ There is no background service, startup task, telemetry, or automatic updater. P
 
 | Light Mode (Refined Native) | Appearance & Accessibility |
 | --- | --- |
-| ![App Volume Controller in Light mode](docs/images/mixer-light.png) | ![Appearance settings with Studio theme, List/Console layout, Mica backdrop, and accent palettes](docs/images/appearance.png) |
+| ![App Volume Controller in Light mode](docs/images/mixer-refined-light.png) | ![Appearance settings with Studio theme, List/Console layout, Mica backdrop, and accent palettes](docs/images/appearance-v2.png) |
 
 *Screenshots use sample applications and values, not a user's live audio sessions.*
 

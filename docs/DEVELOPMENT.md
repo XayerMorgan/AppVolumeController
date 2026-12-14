@@ -61,4 +61,4 @@ Binaries are not committed to Git. Releases are currently unsigned; disclose thi
 
 Use semantic brushes in `ThemeService` and `App.xaml`. Preserve keyboard commands, screen-reader labels, and text cues. Verify minimum window widths at 200% text. Keep `docs/HELP.html` fully offline, without external scripts/fonts/tracking; it is copied beside the EXE during both build and publish.
 
-After UI changes, regenerate sample renders with the UI checks and copy only `mixer-dark.png` and `appearance.png` from the sample UI output into `docs/images`. Never use the real-device smoke screenshot for public documentation. `scripts/Generate-Icon.ps1` regenerates the app ICO, matching favicon, and PNG.
+After UI changes, regenerate sample renders with the UI checks and copy `mixer-refined-dark.png`, `mixer-studio-console.png`, `mixer-refined-light.png`, and `appearance-v2.png` from the sample UI output into `docs/images`. Never use the real-device smoke screenshot for public documentation. `scripts/Generate-Icon.ps1` regenerates the app ICO, matching favicon, and PNG.

@@ -2,7 +2,7 @@
 
 [Download](https://github.com/XayerMorgan/AppVolumeController/releases) · [Report an issue](https://github.com/XayerMorgan/AppVolumeController/issues/new/choose) · [Project overview](../README.md)
 
-![App Volume Controller in Dark Refined Native list view](images/mixer-dark.png)
+![App Volume Controller in Dark Refined Native list view](images/mixer-refined-dark.png)
 
 ## Install
 
@@ -23,7 +23,7 @@ Use the **List | Console** toggle in the title bar (or in **Appearance**) to swi
 - **List (Refined Native):** compact one-line app rows with high-resolution app icons, a live green signal glow band behind each tinted fader, tabular percentage readouts, and compact mute, favorite, and quick-set controls. At 1000 px or wider, the Master deck and Output devices card sit on the left while Apps fill the right; narrower windows stack cleanly into one column.
 - **Console (Studio strips):** horizontal scrollable hardware-style channel strips with app-tinted top stripes, vertical metal-cap faders, 26-segment stereo LED meters, and a glowing rotary **Master Output** knob. Drag the knob vertically, scroll with the mouse wheel (±2%), or use keyboard arrow keys.
 
-![App Volume Controller in Studio Console view](images/mixer-console.png)
+![App Volume Controller in Studio Console view](images/mixer-studio-console.png)
 
 ## Mixer controls & live meters
 
