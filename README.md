@@ -4,7 +4,7 @@
 
 A native Windows volume mixer designed like a piece of studio hardware. Balance games, voice chat, browsers, and media apps with live stereo LED meters, per-app icon tinting, a **Refined Native** list view, an optional **Studio Console** channel-strip view, and Windows 11 Mica backdrop support.
 
-**[Download v1.0.0](https://github.com/XayerMorgan/AppVolumeController/releases/tag/v1.0.0)** · **[User guide](docs/USER-GUIDE.md)** · **[Report a problem](https://github.com/XayerMorgan/AppVolumeController/issues/new/choose)**
+**[Download v1.1.0](https://github.com/XayerMorgan/AppVolumeController/releases/tag/v1.1.0)** · **[User guide](docs/USER-GUIDE.md)** · **[Report a problem](https://github.com/XayerMorgan/AppVolumeController/issues/new/choose)**
 
 ### Refined Native (Dark)
 
@@ -16,7 +16,7 @@ A native Windows volume mixer designed like a piece of studio hardware. Balance 
 
 ## Install and start
 
-1. Open [Releases](https://github.com/XayerMorgan/AppVolumeController/releases) and download **AppVolumeController-1.0.0-win-x64-Setup.exe**.
+1. Open [Releases](https://github.com/XayerMorgan/AppVolumeController/releases) and download **AppVolumeController-1.1.0-win-x64-Setup.exe**.
 2. Run it and follow the installer. A desktop shortcut is optional.
 3. Open **App Volume Controller** from the Start menu.
 4. Play some audio in an app, then adjust its fader. Apps appear automatically; **Rescan** (`F5`) checks immediately.

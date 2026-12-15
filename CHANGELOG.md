@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Refined Native & Studio Console Redesign
+## 1.1.0 — Refined Native & Studio Console Redesign
 
 - Added two switchable mixer layouts via the title bar and Appearance settings: **List (Refined Native)** with compact one-line rows and live signal glow behind each fader, and **Console (Studio strips)** with horizontal hardware channel strips, vertical metal-cap faders, and a glowing rotary master knob.
 - Added the **Studio** dark-glass theme, refined the **Dark** theme token ladder (`Surface0`–`Surface4`, `Text3`, `LineStrong`, `SignalLow/Mid/Hot`), and verified WCAG 4.5:1 text and 3:1 control contrast across all 528 combinations.
