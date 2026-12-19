@@ -65,7 +65,7 @@ public static class IconService
         }
 
         Color baseColor = rawTint.HasValue
-            ? ThemeService.ClampTintForSurface(rawTint.Value, palette.Surface1, ThemeService.IsCurrentThemeDark)
+            ? ThemeService.ClampTintForSurface(rawTint.Value, ThemeService.IsCurrentThemeDark ? palette.Surface3 : palette.Surface1, ThemeService.IsCurrentThemeDark)
             : palette.Accent;
 
         var tint = new SolidColorBrush(baseColor);
@@ -75,7 +75,7 @@ public static class IconService
         glow.Freeze();
 
         var wash = new LinearGradientBrush(
-            Color.FromArgb(28, baseColor.R, baseColor.G, baseColor.B),
+            Color.FromArgb(49, baseColor.R, baseColor.G, baseColor.B),
             Color.FromArgb(0, baseColor.R, baseColor.G, baseColor.B),
             new Point(0.5, 0),
             new Point(0.5, 1));

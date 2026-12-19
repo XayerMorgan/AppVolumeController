@@ -104,6 +104,22 @@ public static class ThemeService
         bool hc = sysHc || Current.Theme == "High contrast";
         bool dark = IsDarkTheme(Current.Theme, sysDark);
 
+        SetBrush("TileInkBrush", hc ? palette.Text : Colors.White);
+        var left = hc ? palette.Text : Hex(dark ? "#40EBDA" : "#007B77");
+        var right = hc ? palette.Accent : Hex(dark ? "#A18BFF" : "#5841CC");
+        SetBrush("LeftBrush", left);
+        SetBrush("RightBrush", right);
+        SetBrush("HistoryLeftBrush", left);
+        SetBrush("HistoryRightBrush", right);
+        if (!hc)
+        {
+            var upper = new LinearGradientBrush(left, Hex(dark ? "#47BEFF" : "#0469B9"), 0);
+            var lower = new LinearGradientBrush(Hex(dark ? "#539BFF" : "#245BD5"), right, 0);
+            upper.Freeze();
+            lower.Freeze();
+            resources["HistoryLeftBrush"] = upper;
+            resources["HistoryRightBrush"] = lower;
+        }
         SetBrush("AccentGlowBrush", Color.FromArgb(hc ? (byte)0 : (byte)48, palette.Accent.R, palette.Accent.G, palette.Accent.B));
         SetBrush("AccentSoftBrush", Color.FromArgb(hc ? (byte)0 : (byte)26, palette.Accent.R, palette.Accent.G, palette.Accent.B));
         SetBrush("DangerSoftBrush", Color.FromArgb(hc ? (byte)0 : (byte)36, palette.Danger.R, palette.Danger.G, palette.Danger.B));
@@ -120,7 +136,7 @@ public static class ThemeService
             : dark ? Hex("#070A0F") : Blend(palette.Surface3, palette.LineStrong, 0.25));
         SetBrush("MeterUnlitBrush", hc
             ? Color.FromRgb(40, 40, 40)
-            : dark ? Hex("#18202B") : Blend(palette.Surface3, palette.LineStrong, 0.22));
+            : dark ? Blend(palette.Surface1, palette.LineStrong, 0.25) : Blend(palette.Surface3, palette.LineStrong, 0.22));
         SetBrush("FlyoutBrush", hc
             ? palette.Surface0
             : Color.FromArgb(240, palette.Surface4.R, palette.Surface4.G, palette.Surface4.B));
@@ -159,9 +175,12 @@ public static class ThemeService
             heroGrad.Freeze();
             resources["HeroNumberBrush"] = heroGrad;
 
-            var capGrad = dark
-                ? new LinearGradientBrush(Hex("#3A4558"), Hex("#1D2430"), new Point(0, 0), new Point(0, 1))
-                : new LinearGradientBrush(Hex("#FFFFFF"), Hex("#DCE3EE"), new Point(0, 0), new Point(0, 1));
+            var capGrad = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            capGrad.GradientStops.Add(new GradientStop(dark ? Hex("#64778C") : Colors.White, 0));
+            capGrad.GradientStops.Add(new GradientStop(dark ? Hex("#2D3B50") : Hex("#CEDBE9"), 0.4));
+            capGrad.GradientStops.Add(new GradientStop(dark ? Hex("#121B2A") : Hex("#B8C6DA"), 0.55));
+            capGrad.GradientStops.Add(new GradientStop(dark ? Hex("#425064") : Colors.White, 0.9));
+            capGrad.GradientStops.Add(new GradientStop(dark ? Hex("#212B3B") : Hex("#B9C7D9"), 1));
             capGrad.Freeze();
             resources["FaderCapBrush"] = capGrad;
 
@@ -179,7 +198,7 @@ public static class ThemeService
 
         SetBrush("LightThemeSwatchBrush", Hex("#F2F5FA"));
         SetBrush("WarmCreamThemeSwatchBrush", Hex("#F5F1E8"));
-        SetBrush("DarkThemeSwatchBrush", Hex("#26262E"));
+        SetBrush("DarkThemeSwatchBrush", Hex("#181F2C"));
         SetBrush("StudioThemeSwatchBrush", Hex("#0F131B"));
         SetBrush("SteamDeckThemeSwatchBrush", Hex("#121720"));
         SetBrush("CyberNeonThemeSwatchBrush", Hex("#231A3C"));
@@ -214,8 +233,8 @@ public static class ThemeService
         resources["SubheadingSize"] = 16d * s;
         resources["HeadingSize"] = 20d * s;
         resources["TitleSize"] = 26d * s;
-        resources["StripValueSize"] = Math.Min(22d * s, 28d);
-        resources["KnobValueSize"] = Math.Min(42d * s, 52d);
+        resources["StripValueSize"] = Math.Min(24d * s, 32d);
+        resources["KnobValueSize"] = Math.Min(44d * s, 50d);
         resources["HeroNumberSize"] = Math.Min(60d * s, 76d);
 
         Changed?.Invoke();
@@ -270,9 +289,9 @@ public static class ThemeService
             "Light" => (
                 Hex("#EFF2F7"), Hex("#F7F9FC"), Hex("#FFFFFF"), Hex("#E8EEF5"), Hex("#DCE5F0"),
                 Hex("#152030"), Hex("#45556B"), Hex("#56677D"), Hex("#64768C")),
-            _ => ( // "Dark" refined toward Concept B (Refined Native)
-                Hex("#16161C"), Hex("#1D1D24"), Hex("#26262E"), Hex("#2F2F39"), Hex("#383844"),
-                Hex("#F5F5F7"), Hex("#C2C2CC"), Hex("#9A9AA6"), Hex("#787884"))
+            _ => ( // Dark
+                Hex("#0C1018"), Hex("#111722"), Hex("#181F2C"), Hex("#232E3F"), Hex("#303D51"),
+                Hex("#F5F7FC"), Hex("#C2CEE2"), Hex("#99ABC6"), Hex("#74869E"))
         };
 
         var surfaces = new[] { s0, s1, s2, s3, s4 };
@@ -301,10 +320,10 @@ public static class ThemeService
         var accentDeep = Blend(accent, Colors.Black, dark ? 0.25 : 0.18);
         var onAccent = ChooseOnAccent(accent);
 
-        var signalLow = dark ? Hex("#38E08C") : Hex("#16A34A");
+        var signalLow = dark ? Hex("#36DFB0") : Hex("#008763");
         var signalMid = dark ? Hex("#FFC53D") : Hex("#D97706");
         var signalHot = dark ? Hex("#FF5A52") : Hex("#DC2626");
-        var danger = EnsureContrast(signalHot, new[] { s0, s1, s2, s3 }, dark, 3.5);
+        var danger = EnsureContrast(signalHot, surfaces, dark, 4.5);
 
         return new(
             Background: s0,
@@ -369,7 +388,7 @@ public static class ThemeService
         (byte)Math.Clamp(c.G + delta, 0, 255),
         (byte)Math.Clamp(c.B + delta, 0, 255));
 
-    private static Color Blend(Color a, Color b, double t) => Color.FromRgb(
+    internal static Color Blend(Color a, Color b, double t) => Color.FromRgb(
         (byte)Math.Round(a.R + (b.R - a.R) * t),
         (byte)Math.Round(a.G + (b.G - a.G) * t),
         (byte)Math.Round(a.B + (b.B - a.B) * t));

@@ -20,10 +20,51 @@ For a portable copy, download **Portable.zip**, extract the entire archive, and 
 
 Use the **List | Console** toggle in the title bar (or in **Appearance**) to switch layouts anytime:
 
-- **List (Refined Native):** compact one-line app rows with high-resolution app icons, a live green signal glow band behind each tinted fader, tabular percentage readouts, and compact mute, favorite, and quick-set controls. At 1000 px or wider, the Master deck and Output devices card sit on the left while Apps fill the right; narrower windows stack cleanly into one column.
-- **Console (Studio strips):** horizontal scrollable hardware-style channel strips with app-tinted top stripes, vertical metal-cap faders, 26-segment stereo LED meters, and a glowing rotary **Master Output** knob. Drag the knob vertically, scroll with the mouse wheel (±2%), or use keyboard arrow keys.
+- **List** places left and right level meters below each app's volume fader. The fader moves below the app name at larger text sizes.
+- **Console** places a vertical fader and stereo meters in each channel. Scroll the channel area to reach more apps.
+- **Master output** works in either view. Drag the dial up or down, use the mouse wheel, adjust the slider or choose a percentage preset.
+- **Output history** shows eight seconds of left peaks above the center line and right peaks below it. The number shows the highest peak over the last half second in dBFS. Changing the default output clears the history. The display uses peak measurements from Windows and does not record audio.
 
 ![App Volume Controller in Studio Console view](images/mixer-studio-console.png)
+
+## Keep a Mini mixer over a game or call
+
+Select **Mini** in the title bar or use **Ctrl+M**. Drag the title bar to move the window, resize it from an edge, and toggle the pin to keep it above other windows. The star shows favorite apps. **Playing** shows active apps. **Mixes** opens your saved mixes, and the curved arrow undoes the last mix or group change.
+
+Mini shares the same audio controls as the full window. Entering Mini clears search text. **Ctrl+F** returns to the full window and focuses search. **Ctrl+M**, **Esc** or the expand icon restores the previous window size and layout.
+
+![Mini mixer with six sample channels](images/mini-mixer.png)
+
+### Global shortcut
+
+In the live Mini mixer, choose a key combination next to **Global shortcut**. It works only while the mixer is running. Use it from another app to bring up Mini or minimize it. If another app already uses the shortcut, try a different combination. Choose **Off** to release it. Demo mode keeps global shortcuts disabled.
+
+## Try a mix in the demo
+
+Choose **Demo** in the title bar, even if Windows has no audio sessions to show. Six simulated apps respond to the controls. Choose **Voice chat** or **Music**, review the changes, then select **Apply mix**. Try **Undo**. The test buttons simulate levels silently. **Exit demo** discards the changes.
+
+## Save, compare and restore a mix
+
+1. Set your app levels and mutes. Select **Save mix** or press **Ctrl+S**. Give it a unique name up to 24 characters long.
+2. Select a saved mix or press **Ctrl+1**, **Ctrl+2** or **Ctrl+3** in display order. Compare **Current** and **Saved**. Choose **Cancel** to leave everything alone or **Apply mix** for an immediate change. **Fade 0.6 s** moves gradually between levels, fading muted channels to silence. Later changes in another mixer take priority.
+3. To revise one of the three slots, open its review and select **Replace with current mix** or **Delete mix**. Both need confirmation. Replace drops offline apps from that slot.
+
+![An example of current levels and saved levels for Music](images/mix-review.png)
+
+Saving includes filtered apps. Apps without a stable name are excluded. A mix uses one level per app, shown by its fader. If some sessions are muted, the saved app is marked muted only when every session is muted. Applying the mix aligns all connected sessions for each matching app. Offline apps are skipped. Other apps, master volume and device selection stay unchanged.
+
+For a quick call, open **⋯** on your call app and choose **Mute others**. This mutes the other connected apps, even those hidden by a filter. It leaves the call app's level and mute state alone.
+
+**Undo** or **Ctrl+Z** reverses the last applied mix, Mute others, Unmute all or Set all to 100%. It restores individual levels for sessions still connected and keeps later edits. Undo lasts until another bulk change or you close the app. In the search box, Ctrl+Z edits search text. Mixes are available whether **Remember my volume changes** is on or off. Turning it on also restores the last applied settings when an app reconnects.
+
+## Automatic mix switching
+
+Open a saved mix, choose an app under **Auto-apply**, then select **Save rule**. Choose **Off** and save to disable it. Every mix starts with this setting off. Saving a rule leaves current audio alone. A rule can change volume and unmute connected apps when it runs.
+
+- A rule runs when Windows first reports the selected app’s audio session while the mixer is open. Launching an app that has no playback session has no effect.
+- A new tab in an already connected app does not trigger a rule. An app must disappear for two successful scans before reconnection can trigger it again.
+- Startup, switching devices and recovery from a failed scan establish a fresh baseline. Each app can trigger one mix. If multiple apps join together, the first matching mix in display order wins.
+- Automatic changes use a 0.6-second fade. **Ctrl+Z** reverses the last mix change. Closing the app that triggered the rule leaves the new levels in place.
 
 ## Mixer controls & live meters
 
@@ -65,6 +106,10 @@ All controls expose solid 2 px focus rings, application-specific screen-reader l
 | 1 / 2 / 3 / 4 | Apply 25% / 50% / 75% / 100% preset on a focused app row or strip |
 | Shift+F10 | Open the Quick set flyout on a focused app row or strip |
 | Space | Toggle a focused mute, favorite, or Remember switch |
+| Ctrl+M | Toggle between the full and Mini mixers |
+| Ctrl+S | Save a new mix |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Review the corresponding saved mix |
+| Ctrl+Z | Undo the last mix or bulk change outside the search box |
 | Ctrl+F | Focus app search |
 | Escape | Close Quick set flyout, clear search text, or cancel Appearance |
 | F5 | Rescan audio sessions |
@@ -77,6 +122,7 @@ The same offline help is available as `HELP.html` beside the executable and thro
 
 | Symptom | What to try |
 | --- | --- |
+| Windows did not share the app list | Try **Rescan**. Use **Windows mixer** to reach the system controls. Mini and Demo are available from the full mixer. |
 | An app is missing | Play audio in it, clear search, switch filter to **All**, and rescan (`F5`). It must create a Windows playback session. |
 | Fader moves but no sound | Check app mute, master mute/volume, the app's own settings, and its output device. Changing volume does not unmute. |
 | Mica translucency is not showing | Requires Windows 11 22H2+ (build 22621+), transparency effects enabled, High contrast off, and **Window backdrop** set to **Mica**. |
@@ -89,7 +135,7 @@ The same offline help is available as `HELP.html` beside the executable and thro
 
 ## Preferences, privacy, and backups
 
-Favorites, remembered volume/mute values, and appearance settings (theme, layout view, backdrop, accent, and text scale) are saved in `%LOCALAPPDATA%\AppVolumeController\preferences.json`. Close the app before backing it up, and avoid posting the full file publicly.
+Named mixes, automatic rules, the optional Mini shortcut, favorites, remembered volume/mute values, and appearance settings (theme, layout view, backdrop, accent, and text scale) are saved in `%LOCALAPPDATA%\AppVolumeController\preferences.json`. Close the app before backing it up, and avoid posting the full file publicly.
 
 The app runs locally with no background service, startup task, telemetry, or automatic updater. Closing its window stops it completely.
 

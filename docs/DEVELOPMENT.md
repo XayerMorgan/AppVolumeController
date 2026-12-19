@@ -27,7 +27,15 @@ The build uses `dotnet` from PATH, or the optional private SDK under `%LOCALAPPD
 
 Close running copies first. The installer check refuses to replace an existing registered installation. Its temporary app and logs are under `artifacts/installer-test`; it verifies the installed payload, shortcut target/icon, uninstall registration, startup, and unchanged user preferences. A failed test attempts to uninstall only its own temporary copy.
 
-Local `--ui-test` checks use sample rows and never create an audio service or write user preferences. `--self-test` creates and changes only its own silent audio session. `--smoke-test` reads real sessions with remembered-volume restoration disabled. `--logic-test` covers palettes and preference persistence without UI focus or audio hardware; this is the check used on hosted Windows CI.
+Use `Demo.cmd` after building, or launch the executable with `--demo`. This mode creates no audio service and saves no edits. Its sample channels use generated peak values only.
+
+`MixEngine` applies gain and mute changes to session IDs. Logic tests use in-memory targets for partial writes, disconnects and undo. `MixChecks.cs` also drives the WPF dialogs and demo in UI tests.
+
+The Mini mixer reuses the same window, history control, session collection and audio service. Its optional global shortcut is scoped to the window lifetime. The smoke test clears shortcuts and saved rules in memory before opening the live window.
+
+Mix changes capture per-session state before applying. A timed fade pauses rescans while it holds session handles. Every step compares actual levels to the last write and yields to outside adjustments. Only completed changes enter Undo. Rules compare successful scans with the same endpoint. Incomplete scans invalidate the baseline.
+
+Local `--ui-test` checks use sample rows and never create an audio service or write user preferences. `--self-test` checks its own silent audio session, restores its level and mute state, then verifies Windows session discovery. It leaves system device selection unchanged. A restricted process may be able to change its own session even when Windows does not return a session list. In that case the test reports the discovery failure. `--smoke-test` reads real sessions with remembered-volume restoration disabled. `--logic-test` covers palettes and preference persistence without UI focus or audio hardware; this is the check used on hosted Windows CI.
 
 Direct diagnostic arguments write results beside the executable, so run them from a writable development folder. `Build.ps1 -Verify` automatically uses an isolated folder and keeps all logs/screenshots out of release packages.
 
@@ -45,7 +53,7 @@ Direct diagnostic arguments write results beside the executable, so run them fro
 | `artifacts/` | Ignored build intermediates, publish output, and verification results |
 | `releases/` | Ignored release binaries, guides, and checksums |
 
-`Directory.Build.props` routes intermediates into `artifacts`. Legacy outputs may be archived locally under `artifacts/legacy-output`; they are not published. `Run.cmd` launches the current publish folder.
+`Directory.Build.props` routes intermediates into `artifacts`. Legacy outputs may be archived locally under `artifacts/legacy-output`; they are not published. Each version publishes under `artifacts/builds/<version>/win-x64`. After a successful build the script writes `artifacts/latest.txt`. Both launchers read this version. Close the same version before rebuilding. Earlier versions can remain open during packaging.
 
 ## Prepare a release
 

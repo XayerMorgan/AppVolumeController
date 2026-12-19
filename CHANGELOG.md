@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.2.0-beta.3
+
+- Added the resizable Mini mixer with a pin control, live stereo graph, per-app faders, filters and mix menu. Ctrl+M switches layouts.
+- Added an optional Windows shortcut to bring up or minimize Mini while the app runs. A conflicting selection leaves the active shortcut intact.
+- Added 0.6-second fades with one-step Undo. The mixer respects changes from other apps during a fade.
+- Added optional rules for switching mixes when a new app audio session connects. Startup, output changes and recovery from an incomplete scan establish a baseline.
+- Fixed master mute activation through accessibility controls. Added a direct route to Windows sound controls when the session list is unavailable.
+
+## 1.2.0-beta.2
+
+- Added three named mixes with an app-by-app comparison, offline indicators and explicit confirmation for replacement or deletion.
+- Added Mute others and one-step Undo for mix recalls and bulk changes. Undo tracks each session separately and preserves subsequent manual edits.
+- Added a silent interactive demo with animated sample channels and two example mixes. Demo edits are temporary.
+- Added a time scale and current sample markers to the stereo graph, device icons and channel cues for stereo tests.
+- Kept the master controls in reach while scrolling many apps on desktop. Improved large-text navigation, button contrast and keyboard access to Quick set.
+- Separated test playback from device scans and versioned local build folders so a previous build can stay open during packaging.
+
+## 1.2.0-beta.1
+
+- Added a graduated rotary dial, a master fader and percentage presets to both mixer layouts.
+- Added eight seconds of stereo peak history with an output level readout in dBFS.
+- Separated app volume from live stereo meters. Added graphical fallbacks for missing app icons, scalable channel strips and visual theme previews.
+- Improved narrow-window layouts, large text, live filtering and feedback when Windows cannot list audio sessions.
+
 ## 1.1.0 — Refined Native & Studio Console Redesign
 
 - Added two switchable mixer layouts via the title bar and Appearance settings: **List (Refined Native)** with compact one-line rows and live signal glow behind each fader, and **Console (Studio strips)** with horizontal hardware channel strips, vertical metal-cap faders, and a glowing rotary master knob.

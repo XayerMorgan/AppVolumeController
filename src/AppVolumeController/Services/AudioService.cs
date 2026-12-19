@@ -12,6 +12,12 @@ public sealed record SessionInfo(string Id, string Key, string Name, string? Pat
 public sealed record OutputDeviceInfo(string Id, string Name, bool IsDefault)
 {
     public string DisplayName => IsDefault ? $"{Name} (Default)" : Name;
+    public string Glyph => Name.ToLowerInvariant() switch
+    {
+        var text when text.Contains("head") || text.Contains("earbud") || text.Contains("airpods") => "\uE7F6",
+        var text when text.Contains("monitor") || text.Contains("display") || text.Contains("hdmi") || text.Contains("nvidia") => "\uE7F4",
+        _ => "\uE767"
+    };
     public override string ToString() => DisplayName;
 }
 
@@ -26,12 +32,24 @@ public sealed class AudioService : IDisposable
     private readonly MMDeviceEnumerator enumerator = new();
     private readonly List<MMDevice> devices = new();
     private readonly Dictionary<int, (string Key, string Name, string? Path)> processCache = new();
-    private WasapiOut? testOutput;
+    // Each short test keeps a separate endpoint reference while device scans continue.
+    private sealed class TestPlayback(MMDevice device, WasapiOut output) : IDisposable
+    {
+        private int disposed;
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+            try { output.Dispose(); }
+            finally { device.Dispose(); }
+        }
+    }
+    private TestPlayback? testOutput;
 
     public List<SessionInfo> Sessions { get; } = new();
     public List<OutputDeviceInfo> OutputDevices { get; } = new();
     public MMDevice? Master { get; private set; }
     public string? Error { get; private set; }
+    public bool IncompleteScan { get; private set; }
 
     public static string FriendlyName(string key, string fallback, string? executablePath = null)
     {
@@ -61,6 +79,7 @@ public sealed class AudioService : IDisposable
     {
         Clear();
         Error = null;
+        IncompleteScan = false;
         try { Master = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia); }
         catch (Exception e) { Error = e.Message; }
 
@@ -78,6 +97,11 @@ public sealed class AudioService : IDisposable
                 try
                 {
                     var sessions = device.AudioSessionManager.Sessions;
+                    if (sessions == null)
+                    {
+                        Error ??= "Windows did not return an audio session list.";
+                        continue;
+                    }
                     for (int i = 0; i < sessions.Count; i++)
                     {
                         var session = sessions[i];
@@ -118,7 +142,7 @@ public sealed class AudioService : IDisposable
                             }
                             Sessions.Add(new(device.ID + "|" + session.GetSessionInstanceIdentifier, key, name, path, session));
                         }
-                        catch { session.Dispose(); }
+                        catch { IncompleteScan = true; session.Dispose(); }
                     }
                 }
                 catch (Exception e) { Error ??= e.Message; }
@@ -126,6 +150,7 @@ public sealed class AudioService : IDisposable
         }
         catch (Exception e) { Error ??= e.Message; }
 
+        IncompleteScan |= Error != null;
         foreach (int stalePid in processCache.Keys.Where(pid => !activePids.Contains(pid)).ToList())
             processCache.Remove(stalePid);
     }
@@ -166,50 +191,33 @@ public sealed class AudioService : IDisposable
     public void PlayTestSound(TestSoundKind kind, string? deviceId = null)
     {
         StopTestSound();
-        MMDevice? target = null;
-        bool disposeTarget = false;
+        var target = string.IsNullOrWhiteSpace(deviceId)
+            ? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia)
+            : enumerator.GetDevice(deviceId);
+        WasapiOut output;
+        try { output = new WasapiOut(target, AudioClientShareMode.Shared, false, 60); }
+        catch { target.Dispose(); throw; }
+        var playback = new TestPlayback(target, output);
         try
         {
-            if (!string.IsNullOrWhiteSpace(deviceId))
-            {
-                target = devices.FirstOrDefault(d => string.Equals(d.ID, deviceId, StringComparison.OrdinalIgnoreCase));
-                if (target == null)
-                {
-                    target = enumerator.GetDevice(deviceId);
-                    disposeTarget = true;
-                }
-            }
-            target ??= Master ?? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-
-            var provider = new SynthesizedTestWaveProvider(kind);
-            var output = new WasapiOut(target, AudioClientShareMode.Shared, false, 60);
             output.PlaybackStopped += (_, _) =>
             {
-                output.Dispose();
-                if (disposeTarget) target.Dispose();
-                if (ReferenceEquals(testOutput, output)) testOutput = null;
+                Interlocked.CompareExchange(ref testOutput, null, playback);
+                playback.Dispose();
             };
-            testOutput = output;
-            output.Init(provider);
+            testOutput = playback;
+            output.Init(CreateTestWaveProvider(kind));
             output.Play();
         }
         catch
         {
-            if (disposeTarget) target?.Dispose();
+            Interlocked.CompareExchange(ref testOutput, null, playback);
+            playback.Dispose();
             throw;
         }
     }
 
-    public void StopTestSound()
-    {
-        var active = testOutput;
-        testOutput = null;
-        if (active != null)
-        {
-            try { active.Stop(); } catch { }
-            try { active.Dispose(); } catch { }
-        }
-    }
+    public void StopTestSound() => Interlocked.Exchange(ref testOutput, null)?.Dispose();
 
     internal static IWaveProvider CreateTestWaveProvider(TestSoundKind kind) => new SynthesizedTestWaveProvider(kind);
 

@@ -20,6 +20,7 @@ public sealed class AppRow : INotifyPropertyChanged
     private double holdTimerL, holdTimerR;
     private bool muted, favorite, selected;
     private string detail = "";
+    private Brush tileBrush = Brushes.Transparent;
     private Brush tintBrush = Brushes.Orange;
     private Brush tintGlowBrush = Brushes.Transparent;
     private Brush tintWashBrush = Brushes.Transparent;
@@ -86,6 +87,20 @@ public sealed class AppRow : INotifyPropertyChanged
     }
 
     public string ShortInitial => string.IsNullOrWhiteSpace(Name) ? "?" : Name.Trim()[..1].ToUpperInvariant();
+
+    // Use the shell icon when available, then a recognizable category or an initial.
+    public string? CategoryGlyph => Key.ToLowerInvariant() switch
+    {
+        "discord" or "teams" or "ms-teams" or "slack" or "zoom" => "\uE8BD",
+        "chrome" or "msedge" or "firefox" or "brave" or "opera" or "browser" => "\uE774",
+        "spotify" or "music" or "itunes" or "applemusic" or "wmplayer" => "\uE8D6",
+        "obs64" or "obs32" or "vlc" => "\uE714",
+        "game" or "blackdesert64" or "blackdesert" or "nwn2main" or "steam" => "\uE7FC",
+        "system" => "\uE767",
+        _ => null
+    };
+
+    public Brush TileBrush => tileBrush;
 
     public bool Muted
     {
@@ -161,6 +176,17 @@ public sealed class AppRow : INotifyPropertyChanged
         TintBrush = tint;
         TintGlowBrush = glow;
         TintWashBrush = wash;
+        if (ThemeService.UsesHighContrast || Icon != null)
+            tileBrush = wash;
+        else
+        {
+            var color = RawTint ?? ThemeService.CurrentPalette.Accent;
+            var tile = new LinearGradientBrush(ThemeService.Blend(color, Colors.Black, 0.15),
+                ThemeService.Blend(color, Colors.Black, 0.6), new System.Windows.Point(0.2, 0), new System.Windows.Point(0.8, 1));
+            tile.Freeze();
+            tileBrush = tile;
+        }
+        Notify(nameof(TileBrush));
     }
 
     /// <summary>
@@ -170,6 +196,7 @@ public sealed class AppRow : INotifyPropertyChanged
     public void UpdateBallistics(float rawL, float rawR, double dtSeconds)
     {
         bool wasPlaying = IsPlaying;
+        double oldHoldL = holdL, oldHoldR = holdR;
         double normL = LinearToNormalizedDb(rawL);
         double normR = LinearToNormalizedDb(rawR);
 
@@ -194,8 +221,8 @@ public sealed class AppRow : INotifyPropertyChanged
         int intPeak = (int)Math.Round(Math.Max(peakL, peakR) * 100.0);
         if (peak != intPeak) { peak = intPeak; Notify(nameof(Peak)); changed = true; }
 
-        Notify(nameof(HoldL));
-        Notify(nameof(HoldR));
+        if (holdL != oldHoldL) Notify(nameof(HoldL));
+        if (holdR != oldHoldR) Notify(nameof(HoldR));
 
         if (changed && wasPlaying != IsPlaying)
         {

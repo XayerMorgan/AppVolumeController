@@ -9,12 +9,13 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using AppVolumeController.Models;
+using AppVolumeController.Controls;
 using AppVolumeController.Services;
 
 namespace AppVolumeController;
 
 // Deterministic UI checks. Preview windows never create an AudioService or write user preferences.
-internal static class UiTest
+internal static partial class UiTest
 {
     // Safe for hosted Windows CI: no window, audio endpoint, or user preferences required.
     public static int RunLogic()
@@ -22,7 +23,7 @@ internal static class UiTest
         var log = new List<string>();
         int result = 0;
         void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); log.Add("PASS: " + message); }
-        try { CheckPalettes(Assert); CheckPreferences(Assert); CheckTestSounds(Assert); }
+        try { CheckPalettes(Assert); CheckPreferences(Assert); CheckTestSounds(Assert); CheckMixes(Assert); }
         catch (Exception ex) { log.Add("FAIL: " + ex); result = 1; }
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "logic-test.log"), log);
         return result;
@@ -38,7 +39,7 @@ internal static class UiTest
         {
             CheckPalettes(Assert);
             CheckPreferences(Assert);
-            CheckTestSounds(Assert);
+            CheckTestSounds(Assert); CheckMixes(Assert);
             var preferences = new Preferences { Appearance = new() { Theme = "Dark" } };
             ThemeService.Apply(preferences.Appearance);
             var window = new MainWindow(preferences, preview: true);
@@ -55,20 +56,38 @@ internal static class UiTest
             Assert(AutomationProperties.GetName(window.DeviceSelector) == "Default playback device" && window.OutputDevices.Count == 2, "Output device selector exposes an accessible label and lists playback devices");
             Assert(AutomationProperties.GetName(window.TestChimeButton) == "Play test chime" && AutomationProperties.GetName(window.TestStereoButton) == "Play left and right stereo test", "Test sound buttons expose accessible names");
             Capture(window, output, "mixer-dark.png");
+            window.PushHistory(0.25f, 0.7f, 500);
+            window.PushHistory(0.5f, 0.1f, 510);
+            Assert(window.History.Read(0) == (0.5f, 0.7f), "Stereo history holds independent channel maxima in each time slot");
+            window.PushHistory(0, 0, 580);
+            Assert(window.History.Read(2) == (0.5f, 0.7f) && window.History.Read(1) == default, "Missing polls leave empty time slots");
+            window.PushHistory(0, 0, 8500);
+            Assert(Enumerable.Range(0, OutputHistory.Capacity).All(i => window.History.Read(i) == default), "Old peaks expire after eight seconds");
+            window.PushHistory(0.5f, 0.25f, 9020);
+            Assert(window.OutputPeak.Text == $"{-6.0:0.0} dBFS", "Peak display converts half-scale output to decibels");
+            window.MasterKnobSlider.Focus();
+            Slider.IncreaseSmall.Execute(null, window.MasterKnobSlider);
+            Pump();
+            Assert(window.MasterSlider.Value == 73, "Rotary control updates the master fader in List view");
+            Click(Descendants<Button>(window.MasterPresetBar).Single(b => b.Tag as string == "50"));
+            Assert(window.MasterKnobSlider.Value == 50, "Presets and rotary knob stay synchronized after keyboard input");
             window.DeviceSelector.SelectedIndex = 1;
             Pump();
-            Assert(window.DeviceName.Text.Contains("Headphones") && window.Status.Text.Contains("Headphones"), "Selecting an output device updates the default playback device status");
+            Assert(window.DeviceSelector.SelectedItem is OutputDeviceInfo { Name: "Headphones", IsDefault: true } && window.Status.Text.Contains("Headphones"), "Selecting an output device updates the default playback device status");
+            Assert(window.History.Read(0) == default && window.OutputPeak.Text == "Standby", "Changing playback devices clears the previous signal history");
             Click(window.TestChimeButton);
             Assert(window.Status.Text.Contains("Playing test sound on Headphones"), "Test sound button triggers playback feedback on the selected device");
             Click(window.TestStereoButton);
             Assert(window.Status.Text.Contains("Playing left and right stereo test on Headphones"), "Stereo test button triggers left/right channel feedback");
             window.DeviceSelector.SelectedIndex = 0;
             Pump();
+            Assert(window.StereoLabel.Text == "_Left / Right", "Changing the output ends stereo test cues");
             window.SearchBox.Text = "dIsCoRd";
             Assert(window.VisibleRows.Cast<AppRow>().Single().Key == "discord", "Search matches names without case sensitivity");
             window.SearchBox.Text = "missing";
             Assert(window.Empty.Visibility == Visibility.Visible && window.EmptyTitle.Text == "No matching apps", "Search has a distinct empty state");
-            window.SearchBox.Clear();
+            Click(window.EmptyAction);
+            Assert(window.SearchBox.Text == "" && window.Empty.Visibility == Visibility.Collapsed && window.FilterAll.IsChecked == true, "Show all apps recovers from an empty search");
             window.FavoritesOnly.IsChecked = true;
             window.FavoritesOnly.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             Assert(window.VisibleRows.Cast<AppRow>().Count() == 2, "Favorites filter keeps only favorites");
@@ -124,6 +143,17 @@ internal static class UiTest
                 new OutputDeviceInfo("monitor", "Monitor audio", false)
             });
 
+            window.SeedDemoMixes();
+            // Synthetic stereo peaks for preview images only.
+            var random = new Random(25);
+            for (int i = 0; i < OutputHistory.Capacity; i++)
+            {
+                double pulse = 0.18 + 0.76 * Math.Pow(Math.Cos(0.057 * i), 2);
+                double envelope = pulse * (0.16 + 0.84 * random.NextDouble());
+                float left = (float)(envelope * (0.5 + 0.5 * random.NextDouble()));
+                float right = (float)(envelope * (0.25 + 0.75 * random.NextDouble()));
+                window.PushHistory(left, right, i * OutputHistory.BucketMs);
+            }
             Keyboard.ClearFocus();
             void CapturePair(AppearancePreference pref, string prefix)
             {
@@ -136,6 +166,7 @@ internal static class UiTest
 
             CapturePair(new() { Theme = "Dark", Accent = "Orange", View = "List" }, "verify-dark-list");
             CapturePair(new() { Theme = "Studio", Accent = "Amber", View = "Console" }, "verify-studio-console");
+            Assert(window.MasterKnobSlider.IsVisible && window.MasterPresetBar.IsVisible && window.ConsoleScroll.IsVisible, "Console retains the rotary control and presets");
             CapturePair(new() { Theme = "Light", Accent = "Blue", View = "List" }, "verify-light-list");
             CapturePair(new() { Theme = "High contrast", View = "List" }, "verify-high-contrast-list");
 
@@ -156,10 +187,15 @@ internal static class UiTest
             Capture(window, output, "mixer-warm-cream.png");
             ThemeService.Apply(new() { Theme = "High contrast", View = "List" });
             Capture(window, output, "mixer-high-contrast.png");
+            ThemeService.Apply(new() { Theme = "Dark", Accent = "Orange", View = "List" });
+            CheckMini(window, output, Assert);
+            CheckMixWindows(window, preferences, output, Assert);
             ThemeService.Apply(new() { Theme = "Dark", TextScale = 2, View = "List" });
             window.Width = 640; window.Height = 600;
             Capture(window, output, "mixer-large-text.png");
             Assert(window.MainScroll.ExtentWidth <= window.MainScroll.ViewportWidth + 1, "200% text has no horizontal overflow at minimum mixer width");
+            var bigCard = (ContentPresenter)window.AppList.ItemContainerGenerator.ContainerFromIndex(0);
+            Assert(Descendants<Slider>(bigCard).Single().ActualWidth > 400, "The 200% fader moves below the app name on a narrow screen");
             window.MainScroll.ScrollToBottom(); Pump();
             Capture(window, output, "mixer-large-text-bottom.png");
 
@@ -251,9 +287,17 @@ internal static class UiTest
         {
             var preferences = new Preferences { Appearance = new() { Theme = "Studio", Accent = "Custom", CustomAccent = "#AABBCC", TextScale = 2, View = "Console", Backdrop = "Solid" }, RememberVolumes = true };
             preferences.For("discord").Volume = 37;
+            preferences.MiniShortcut = "Ctrl+Shift+F8";
+            preferences.Mixes.Add(new("Talk", [new("discord", "Discord", 73, true)]) { TriggerKey = "discord" });
             preferences.Save(path);
             var loaded = Preferences.Load(path);
+            assert(loaded.MiniShortcut == "Ctrl+Shift+F8" && new Preferences().MiniShortcut == "Off", "Global shortcut defaults off and persists explicit choices");
+            assert(loaded.Mixes.Single().TriggerKey == "discord", "Opt-in app selection survives a restart");
+            assert(loaded.Mixes.Single().Apps.Single() == new AppLevel("discord", "Discord", 73, true), "Saved mixes persist independently of remembered levels");
             assert(loaded.Appearance.Theme == "Studio" && loaded.Appearance.CustomAccent == "#AABBCC" && loaded.Appearance.TextScale == 2 && loaded.Appearance.View == "Console" && loaded.Appearance.Backdrop == "Solid" && loaded.For("DISCORD").Volume == 37 && loaded.RememberVolumes, "Appearance persists alongside existing audio preferences");
+            File.WriteAllText(path, """{"Apps":{"a":null,"b":{"Volume":400},"B":{"Volume":21}},"Mixes":[null]}""");
+            var partial = Preferences.Load(path);
+            assert(partial.For("b").Volume == 21 && partial.Mixes.Count == 0 && !partial.Apps.ContainsKey("a"), "Invalid individual settings do not discard other app levels");
             File.WriteAllText(path, "{\"RememberVolumes\":true,\"Apps\":{}}");
             assert(Preferences.Load(path).Appearance.Theme == "System" && Preferences.Load(path).Appearance.View == "List" && Preferences.Load(path).Appearance.Backdrop == "Mica" && Preferences.Load(path).RememberVolumes, "Old preference files receive appearance defaults without losing audio settings");
             File.WriteAllText(path, "{\"Appearance\":{\"Theme\":\"invalid\",\"Accent\":null,\"CustomAccent\":\"oops\",\"TextScale\":99,\"View\":\"nope\",\"Backdrop\":\"nope\"}}");

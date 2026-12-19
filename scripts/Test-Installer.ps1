@@ -32,7 +32,7 @@ try {
     Assert-Check ($registration.DisplayVersion -eq $version) 'Windows uninstall registration includes the release version'
     Assert-Check ($registration.InstallLocation.TrimEnd('\') -eq $installDirectory) 'Uninstall registration points to the test installation'
 
-    $payload = Join-Path $RepositoryRoot 'artifacts\publish\win-x64'
+    $payload = Join-Path $RepositoryRoot "artifacts\builds\$version\win-x64"
     $payloadFiles = Get-ChildItem -LiteralPath $payload -Recurse -File
     foreach ($file in $payloadFiles) {
         $relative = $file.FullName.Substring($payload.Length + 1)
@@ -49,6 +49,11 @@ try {
     $shortcut = $shell.CreateShortcut($shortcutPath)
     Assert-Check ($shortcut.TargetPath -eq $installedExe -and $shortcut.IconLocation.StartsWith($installedExe, [StringComparison]::OrdinalIgnoreCase)) 'Shortcut opens the installed app and uses its volume icon'
     [Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut) | Out-Null
+    $demoPath = Join-Path $startMenuFolder 'App Volume Controller Demo.lnk'
+    Assert-Check (Test-Path -LiteralPath $demoPath) 'Demo shortcut is created'
+    $demo = $shell.CreateShortcut($demoPath)
+    Assert-Check ($demo.TargetPath -eq $installedExe -and $demo.Arguments -eq '--demo') 'Demo opens the same executable in silent preview mode'
+    [Runtime.InteropServices.Marshal]::FinalReleaseComObject($demo) | Out-Null
     [Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) | Out-Null
 
     Invoke-CheckedProcess $installedExe '--smoke-test'

@@ -3,16 +3,17 @@ param([switch]$Installer, [switch]$Verify, [string]$InnoSetupPath)
 . (Join-Path $PSScriptRoot 'Build.Common.ps1')
 
 $project = Join-Path $RepositoryRoot 'src\AppVolumeController\AppVolumeController.csproj'
-$publish = Join-Path $RepositoryRoot 'artifacts\publish\win-x64'
 $releaseDirectory = Join-Path $RepositoryRoot 'releases'
 $dotnet = Get-DotNetPath
 [xml]$projectXml = Get-Content -LiteralPath $project
 $version = [string]$projectXml.Project.PropertyGroup.Version
 $fileVersion = [string]$projectXml.Project.PropertyGroup.FileVersion
 if ($version -notmatch '^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$') { throw 'Project Version is missing or not a valid release filename.' }
+$publish = Join-Path $RepositoryRoot "artifacts\builds\$version\win-x64"
 if ($Installer) { $compiler = Get-InnoSetupPath $InnoSetupPath }
 $running = Get-Process -Name AppVolumeController -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($publish + '\', [StringComparison]::OrdinalIgnoreCase) }
 if ($running) { throw 'Close the copy of App Volume Controller running from artifacts before rebuilding.' }
+Assert-MixerFilesAvailable $publish
 Reset-ArtifactDirectory $publish
 & $dotnet publish $project -c Release -r win-x64 --self-contained true -o $publish -p:DebugType=None -p:DebugSymbols=false
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
@@ -73,3 +74,6 @@ if ($Installer) {
     Write-Output "Portable alternative: $portable"
 }
 else { Write-Output "Ready to run: $(Join-Path $publish 'AppVolumeController.exe')" }
+
+# Update the launcher only after the requested build steps succeeded.
+[IO.File]::WriteAllText((Join-Path $RepositoryRoot 'artifacts\latest.txt'), $version)

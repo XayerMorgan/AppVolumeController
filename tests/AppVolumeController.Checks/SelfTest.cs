@@ -20,11 +20,26 @@ internal static class SelfTest
    using var audio=new AudioService();audio.Scan();
    Assert(audio.Master!=null,"Default output detected");
    Assert(audio.OutputDevices.Count>0 && audio.OutputDevices.Any(d=>d.IsDefault),"Active output devices enumerated with default marked");
-   Assert(audio.SetDefaultOutputDevice(audio.Master!.ID),"System default output device PolicyConfig invocation succeeds");
-   var session=audio.Sessions.FirstOrDefault(s=>s.Control.GetProcessID==Environment.ProcessId) ?? throw new Exception("Test audio session not discovered");
-   var volume=session.Control.SimpleAudioVolume;var old=volume.Volume;var mute=volume.Mute;
-   try {volume.Volume=0.37f;Assert(Math.Abs(volume.Volume-0.37f)<0.01,"Core Audio session volume write/read");volume.Mute=true;Assert(volume.Mute,"Core Audio session mute write/read");volume.Mute=false;Assert(!volume.Mute,"Core Audio session unmute");}
+   // Never change global output roles while testing. A communications device may differ.
+   // Exercise the test process's own session even when Windows limits session enumeration.
+   var session=audio.Sessions.FirstOrDefault(s=>s.Control.GetProcessID==Environment.ProcessId);
+   var control=session?.Control ?? audio.Master!.AudioSessionManager.AudioSessionControl;
+   Assert(control.GetProcessID==Environment.ProcessId,"The silent audio session belongs to the test process");
+   var volume=control.SimpleAudioVolume;
+   var old=volume.Volume;
+   var mute=volume.Mute;
+   try
+   {
+    volume.Volume=0.37f;
+    Assert(Math.Abs(volume.Volume-0.37f)<0.01,"Core Audio session volume write/read");
+    volume.Mute=true;
+    Assert(volume.Mute,"Core Audio session mute write/read");
+    volume.Mute=false;
+    Assert(!volume.Mute,"Core Audio session unmute");
+   }
    finally {volume.Volume=old;volume.Mute=mute;}
+   Assert(Math.Abs(volume.Volume-old)<0.01 && volume.Mute==mute,"Restored the original session volume and mute state");
+   Assert(session!=null,"Discover the test process in the Windows session list. "+audio.Error);
    audio.Scan();Assert(audio.Sessions.Any(s=>s.Control.GetProcessID==Environment.ProcessId),"Rescan reconnects sessions");
    output.Stop();audio.Scan();log.Add("PASS: Stopped audio session rescan");
    File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"self-test.log"),log);return 0;

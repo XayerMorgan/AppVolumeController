@@ -23,8 +23,8 @@ public partial class AppearanceWindow : Window
         this.save = save;
         InitializeComponent();
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);
-        LoadControls();
         ThemeService.Changed += UpdatePreview;
+        LoadControls();
         Closed += (_, _) => { ThemeService.Changed -= UpdatePreview; if (!saved) ThemeService.Apply(original); };
         Loaded += (_, _) => ThemeOptions.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true)?.Focus();
     }
@@ -47,16 +47,25 @@ public partial class AppearanceWindow : Window
         CustomPanel.Visibility = draft.Accent == "Custom" ? Visibility.Visible : Visibility.Collapsed;
         ColorFeedback.Text = "";
         ThemeService.Apply(draft);
-        UpdatePreview();
     }
 
     private void UpdatePreview()
     {
         bool highContrast = ThemeService.UsesHighContrast;
+        ThemeOptions.Columns = draft.TextScale >= 1.5 ? 2 : 3;
+        bool systemDark = ThemeService.SystemUsesDarkTheme();
+        foreach (var button in ThemeOptions.Children.OfType<RadioButton>())
+        {
+            var sample = draft.Copy();
+            sample.Theme = (string)button.Tag;
+            var colors = ThemeService.CreatePalette(sample, systemDark, SystemParameters.HighContrast);
+            button.Background = new SolidColorBrush(colors.Surface1);
+            button.Foreground = new SolidColorBrush(colors.Accent);
+        }
         ContrastNotice.Text = SystemParameters.HighContrast
             ? "Windows high contrast is active and takes priority over your saved colors."
             : highContrast ? "High contrast uses a black background, white text, and yellow controls."
-            : "System follows your Windows light or dark preference. Windows high contrast is always respected.";
+            : "System follows Windows. Changes appear immediately. Save to keep them.";
         AccentOptions.IsEnabled = CustomPanel.IsEnabled = !highContrast;
         var accent = ((SolidColorBrush)Application.Current.Resources["AccentBrush"]).Color;
         var surface = ((SolidColorBrush)Application.Current.Resources["Surface2Brush"]).Color;

@@ -40,8 +40,8 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <main>
 <header>
 <p class="eyebrow">APP VOLUME CONTROLLER</p>
-<h1>Your sound, your way.</h1>
-<p class="lead">Balance per-app volume with live stereo LED meters, switch between Refined Native and Studio Console views, and make the mixer comfortable to use. This guide works offline; links to GitHub require an internet connection.</p>
+<h1>Set up your mixer</h1>
+<p class="lead">Balance game, chat and music levels, then save a mix for later. Choose Demo to try the controls in silence. This guide works offline.</p>
 </header>
 
 <nav aria-label="Help topics">
@@ -49,6 +49,8 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <ul>
 <li><a href="#start">Get started</a></li>
 <li><a href="#views">List &amp; Console views</a></li>
+<li><a href="#mini">Mini mixer &amp; global shortcut</a></li>
+<li><a href="#mixes">Demo, mixes &amp; Undo</a></li>
 <li><a href="#controls">Volume &amp; meters</a></li>
 <li><a href="#appearance">Appearance &amp; Mica</a></li>
 <li><a href="#keyboard">Keyboard shortcuts</a></li>
@@ -77,9 +79,35 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <h2>List &amp; Studio Console views</h2>
 <p>Use the <strong>List | Console</strong> toggle in the title bar (or in <strong>Appearance</strong>) to switch layouts anytime:</p>
 <ul>
-<li><strong>List (Refined Native):</strong> compact one-line app rows with high-resolution app icons, a live green signal glow band behind each tinted fader, tabular percentage readouts, and compact mute, favorite, and quick-set controls. At 1000 px or wider, the Master deck and Output devices card sit on the left while Apps fill the right; narrower windows stack cleanly into one column.</li>
-<li><strong>Console (Studio strips):</strong> horizontal scrollable hardware-style channel strips with app-tinted top stripes, vertical metal-cap faders, 26-segment stereo LED meters, and a glowing rotary <strong>Master Output</strong> knob. Drag the knob vertically, scroll with the mouse wheel (±2%), or use keyboard arrow keys.</li>
+<li><strong>List</strong> places stereo level meters under each app's volume slider. The fader moves below the app name at larger text sizes.</li>
+<li><strong>Console</strong> gives each app a vertical fader with stereo meters. Scroll the channels to reach more apps.</li>
+<li><strong>Master output</strong> works in both views. Drag the dial vertically, use the mouse wheel or choose a volume preset.</li>
+<li><strong>Output history</strong> shows the last eight seconds of left peaks above the center line and right peaks below. The number shows the highest peak over the last half second in dBFS. Switching devices clears the display. Only peak measurements are held in memory. The app does not record audio.</li>
 </ul>
+</section>
+
+<section id="mini">
+<h2>Keep the mixer within reach</h2>
+<p>Choose <strong>Mini</strong> or press <kbd>Ctrl</kbd>+<kbd>M</kbd>. Drag the title bar to move it, resize from the edge and use the pin to keep the mixer above a game or call. The star shows favorites. <strong>Mixes</strong> lets you review and save mixes. The curved arrow undoes the last group change.</p>
+<p>Mini shares your current levels and clears the search field. Return with the expand icon, <kbd>Esc</kbd> or <kbd>Ctrl</kbd>+<kbd>M</kbd>. Use <kbd>Ctrl</kbd>+<kbd>F</kbd> to return to search.</p>
+<p>The optional <strong>Global shortcut</strong> in the live Mini window can show or minimize it from another application. Choose a combination or select <strong>Off</strong> to release it. If a combination is taken, the previous shortcut stays active. Shortcuts only work while the app is running. Demo does not register global shortcuts.</p>
+</section>
+
+<section id="mixes">
+<h2>Demo, mixes &amp; Undo</h2>
+<p>Select <strong>Demo</strong> in the mixer or launch <strong>App Volume Controller Demo</strong> from Start to try six sample apps. Choose <strong>Voice chat</strong> or <strong>Music</strong>, compare the levels and try <strong>Apply mix</strong>. No sound is played. Exit demo to discard your edits.</p>
+<ol>
+<li>Adjust app volumes and mutes. Choose <strong>Save mix</strong> and enter a unique name up to 24 characters long. Saving includes filtered apps with stable names.</li>
+<li>Pick a mix to compare saved levels with current settings. <strong>Apply mix</strong> affects only connected apps in that mix. It leaves master volume and output selection alone. Choose <strong>Fade 0.6 s</strong> for a gradual change.</li>
+<li>Each mix uses one fader level per app and saves mute only if every session is muted. Applying the mix sets all sessions for that app to the same level and mute state.</li>
+<li>To reuse one of the three slots, open it and confirm <strong>Replace with current mix</strong> or <strong>Delete mix</strong>. Replacing a mix removes its offline apps.</li>
+</ol>
+<h3>Automatic mix switching</h3>
+<p>Open a saved mix, pick an app under <strong>Auto-apply</strong> and select <strong>Save rule</strong>. It starts off. Choose <strong>Off</strong> and save to disable a rule. A rule fades to that mix when the selected app connects a new playback session. It can change levels and unmute apps.</p>
+<p>Only the first matching rule runs per scan. Extra tabs, startup, changes of output and recovery from an incomplete scan do not trigger a switch. An app must be absent for two scans before reconnection can trigger another change. Closing the triggering app keeps the new levels in place.</p>
+<p>For a call, open <strong>⋯</strong> on the call app and choose <strong>Mute others</strong>. Every other connected app is muted, including hidden apps. The call app keeps its current settings.</p>
+<p><strong>Undo</strong> reverses the last applied mix, Mute others, Unmute all or Set all to 100%. Each session still available gets its own previous levels back, preserving later edits. One step is kept until the next group change or until you close the mixer.</p>
+<p>Saved mixes work with <strong>Remember my volume changes</strong> off. Turning it on also restores the latest applied settings when apps reconnect.</p>
 </section>
 
 <section id="controls">
@@ -126,6 +154,10 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <tr><td><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd></td><td>Apply 25% / 50% / 75% / 100% preset to a focused app row or strip.</td></tr>
 <tr><td><kbd>Shift</kbd>+<kbd>F10</kbd></td><td>Open the Quick set flyout on a focused app row or strip.</td></tr>
 <tr><td><kbd>Space</kbd></td><td>Toggle a focused mute, favorite, or Remember switch.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Switch between Mini and the full mixer.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save a new mix.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd></td><td>Review the corresponding saved mix.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo the last mix or group change. Inside search, undo typing.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Focus app search.</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>Close the Quick set flyout, clear focused search text, or cancel Appearance.</td></tr>
 <tr><td><kbd>F5</kbd></td><td>Rescan audio sessions immediately.</td></tr>
@@ -137,6 +169,7 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 
 <section id="troubleshooting">
 <h2>Troubleshooting</h2>
+<details><summary>Windows did not share the app list</summary><p>Select Rescan. If the list remains unavailable, choose Windows mixer to reach the system controls. The Demo button opens a silent sample mixer.</p></details>
 <details open><summary>An app is missing</summary><p>Play audio in that app, clear the search box, switch the filter to <strong>All</strong>, then choose <strong>Rescan</strong> (<kbd>F5</kbd>). The app must create a Windows playback session. Microphones and applications using exclusive-mode audio are outside the app's scope.</p></details>
 <details><summary>The fader moves but I cannot hear sound</summary><p>Check the app's Mute toggle, master output mute and volume, the app's own internal volume, and the selected Windows output device. Moving an app's fader does not automatically unmute it.</p></details>
 <details><summary>Mica translucency is not showing</summary><p>Mica requires Windows 11 22H2 (build 22621) or newer, Windows transparency effects enabled, High contrast turned off, and <strong>Window backdrop</strong> set to <strong>Mica</strong> in Appearance. On Windows 10, the app automatically uses a solid surface.</p></details>
@@ -149,7 +182,7 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 
 <section id="settings">
 <h2>Your settings, updates, and removal</h2>
-<p>Favorites, remembered volume/mute values, and appearance preferences (including theme, view layout, and backdrop) are stored in <code>%LOCALAPPDATA%\AppVolumeController\preferences.json</code>.</p>
+<p>Named mixes, automatic rules, the optional Mini shortcut, favorites, remembered volume/mute values, and appearance preferences (including theme, view layout, and backdrop) are stored in <code>%LOCALAPPDATA%\AppVolumeController\preferences.json</code>.</p>
 <p>To update, close the app and run the newer installer. To remove it, use <strong>Windows Settings → Apps → Installed apps → App Volume Controller</strong> (Apps &amp; features on Windows 10). Uninstall preserves your preferences file for a later reinstall.</p>
 <p>Everything runs locally with no background service, startup task, telemetry, or automatic updater. Closing the window stops the app completely.</p>
 </section>

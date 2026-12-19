@@ -1,15 +1,16 @@
 APP VOLUME CONTROLLER - {{VERSION}}
-Windows 1.0 Release
+Windows preview
 
 Official downloads: https://github.com/XayerMorgan/AppVolumeController/releases
 User guide: https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/USER-GUIDE.md
-Release notes: https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/RELEASE-NOTES-1.0.0.md
+Release notes: https://github.com/XayerMorgan/AppVolumeController/blob/main/CHANGELOG.md
 
 INSTALL
 1. Run AppVolumeController-{{VERSION}}-win-x64-Setup.exe.
 2. Follow the installer. A desktop shortcut is optional.
 3. Open App Volume Controller from the Start menu.
-4. Choose Help or press F1 for the included offline user guide (HELP.html).
+4. For a silent tour, launch App Volume Controller Demo from the Start menu.
+5. Choose Help or press F1 for the included offline user guide (HELP.html).
 
 Requirements: Windows 10 22H2 (build 19045) or Windows 11, 64-bit Intel/AMD,
 and a working playback device. This package includes .NET and installs only
@@ -28,12 +29,29 @@ AppVolumeController.exe. Keep the extracted files together. The portable
 version uses the same preferences location as the installed app.
 
 TRY THESE THINGS
+- Press Ctrl+M in Demo. Check the shared master and app levels. Pin, unpin,
+  resize, and return with Ctrl+M. Check your old layout and window size.
+- Choose Music and Fade 0.6 s. Verify gradual changes, then press Ctrl+Z.
+- In the live Mini mixer choose a free global shortcut to show and minimize
+  Mini. Set it back to Off. Demo never registers a global shortcut.
+- At comfortable playback levels, try an Auto-apply rule on a saved mix.
+  Play audio from the chosen app after two scans without it. Confirm a
+  single transition, then turn the rule off and press Save rule.
+- Choose Demo. Compare Music, apply the mix, then undo it. Exit demo and
+  confirm your audio and preferences are unchanged.
+- In Demo, save a third mix with Ctrl+S. Review it with Ctrl+3. Check that
+  Cancel leaves the mix intact when replacing or deleting a saved mix.
+- Open the three dots on a demo app. Mute others, then use Ctrl+Z to restore
+  the previous mutes. Try the same action with a search filter active.
+- Switch between List and Console. Confirm the master dial, slider and percentage presets stay in sync.
+- Check the eight-second output history. Left levels appear above center and right levels below.
+- Select Appearance and preview light and dark themes. Cancel to return to your previous colors.
 - Play sound in two apps. They should appear within about three seconds with live signal meters.
 - Move each app's volume slider, click the 25%/50%/75%/100% quick presets, and toggle Mute.
 - Switch the Output device dropdown in Master output to change the Windows default playback device.
 - Click Test sound and Test left / right to verify audio playback and stereo channels.
 - Mark a favorite; try search, Favorites only, All 100%, and Unmute all.
-- Open Appearance; try the 8 themes (including Steam Deck, Cyber Neon, Emerald Night, Warm Cream), 10+ accents, and larger text.
+- Open Appearance; try the 9 themes (including Steam Deck, Cyber Neon, Emerald Night, Warm Cream), 10+ accents, and larger text.
 - Use Tab, arrow keys, and Space to operate the controls.
 - Open Help with F1 and check that the guide works while offline.
 - Close and reopen the app. Check that favorites and appearance are retained.

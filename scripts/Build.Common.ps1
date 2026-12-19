@@ -18,6 +18,22 @@ function Assert-ArtifactPath([string]$Path) {
     return $resolved
 }
 
+# A mixer running in another Windows session can lock files even when Get-Process
+# cannot see its path. Check before cleaning any part of the previous build.
+function Assert-MixerFilesAvailable([string]$Directory) {
+    foreach ($name in @('AppVolumeController.dll', 'AppVolumeController.exe')) {
+        $path = Join-Path $Directory $name
+        if (Test-Path -LiteralPath $path -PathType Leaf) {
+            try {
+                $stream = [System.IO.File]::Open($path, 'Open', 'ReadWrite', 'None')
+                $stream.Dispose()
+            } catch {
+                throw "Cannot replace $path. Close the running mixer and check file access. The previous build is unchanged."
+            }
+        }
+    }
+}
+
 function Reset-ArtifactDirectory([string]$Path) {
     $resolved = Assert-ArtifactPath $Path
     if (Test-Path -LiteralPath $resolved) { Remove-Item -LiteralPath $resolved -Recurse -Force }

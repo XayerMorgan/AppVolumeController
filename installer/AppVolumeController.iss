@@ -61,6 +61,7 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,*.log,ui-checks\*,u
 
 [Icons]
 Name: "{group}\App Volume Controller"; Filename: "{app}\AppVolumeController.exe"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"
+Name: "{group}\App Volume Controller Demo"; Filename: "{app}\AppVolumeController.exe"; Parameters: "--demo"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"
 Name: "{group}\Testing guide"; Filename: "{app}\TESTING.txt"
 Name: "{group}\User help"; Filename: "{app}\HELP.html"
 Name: "{autodesktop}\App Volume Controller"; Filename: "{app}\AppVolumeController.exe"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"; Tasks: desktopicon

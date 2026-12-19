@@ -20,10 +20,16 @@ public partial class App : Application
   // Setup and Uninstall check this mutex before replacing a running copy.
   runningMutex = new Mutex(false, "AppVolumeController.Running");
   var preferences=Preferences.Load();
-  if(e.Args.Contains("--smoke-test")) preferences.RememberVolumes=false;
+  if(e.Args.Contains("--demo")) preferences = new Preferences { Appearance = preferences.Appearance.Copy() };
+  if(e.Args.Contains("--smoke-test"))
+  {
+   preferences.RememberVolumes=false;
+   preferences.Mixes.Clear();
+   preferences.MiniShortcut="Off";
+  }
   ThemeService.Initialize(preferences.Appearance);
   DispatcherUnhandledException += (_, args) => { MessageBox.Show(args.Exception.Message, "App Volume Controller"); args.Handled = true; };
-  var window = new MainWindow(preferences);window.Show();
+  var window = new MainWindow(preferences, demo: e.Args.Contains("--demo"));window.Show();
   if(e.Args.Contains("--smoke-test"))
   {
    var timer=new System.Windows.Threading.DispatcherTimer {Interval=TimeSpan.FromSeconds(5)};
