@@ -23,7 +23,16 @@ internal static partial class UiTest
         var log = new List<string>();
         int result = 0;
         void Assert(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); log.Add("PASS: " + message); }
-        try { CheckPalettes(Assert); CheckPreferences(Assert); CheckTestSounds(Assert); CheckMixes(Assert); }
+        try
+        {
+            var guide = DesktopIntegration.ReadHelp();
+            Assert(guide.Contains("Pin to taskbar"), "Offline help includes taskbar instructions");
+            if (DesktopIntegration.Standalone)
+                Assert(guide.Contains("THIRD-PARTY-NOTICES") && guide.Contains("NAudio-LICENSE"), "Standalone includes runtime and dependency notices");
+            else
+                Assert(DesktopIntegration.HasMixerIdentity(), "The mixer process uses its stable Windows shortcut identity");
+            CheckPalettes(Assert); CheckPreferences(Assert); CheckTestSounds(Assert); CheckMixes(Assert);
+        }
         catch (Exception ex) { log.Add("FAIL: " + ex); result = 1; }
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "logic-test.log"), log);
         return result;
@@ -44,7 +53,7 @@ internal static partial class UiTest
             ThemeService.Apply(preferences.Appearance);
             var window = new MainWindow(preferences, preview: true);
             window.Show();
-            Assert(File.Exists(Path.Combine(AppContext.BaseDirectory, "HELP.html")), "Offline help is included beside the application");
+            Assert(File.ReadAllText(DesktopIntegration.HelpPath()) == DesktopIntegration.ReadHelp(), "F1 resolves the complete offline guide");
             Assert(AutomationProperties.GetName(window.HelpButton) == "Open user help" && AutomationProperties.GetAcceleratorKey(window.HelpButton) == "F1", "Help exposes an accessible label and its keyboard shortcut");
             window.LoadPreviewRows(new[]
             {

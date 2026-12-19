@@ -6,9 +6,9 @@ User guide: https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/US
 Release notes: https://github.com/XayerMorgan/AppVolumeController/blob/main/CHANGELOG.md
 
 INSTALL
-1. Run AppVolumeController-{{VERSION}}-win-x64-Setup.exe.
-2. Follow the installer. A desktop shortcut is optional.
-3. Open App Volume Controller from the Start menu.
+1. Close any running mixers and run AppVolumeController-Setup.exe.
+2. Keep the existing installation folder. A desktop shortcut is optional.
+3. In Start, right-click App Volume Controller and choose Pin to taskbar.
 4. For a silent tour, launch App Volume Controller Demo from the Start menu.
 5. Choose Help or press F1 for the included offline user guide (HELP.html).
 
@@ -23,10 +23,16 @@ the release before running it. SHA256SUMS.txt lets you compare your download
 with the published copy; it is not a digital signature. Do not disable Windows
 security protections to install the app.
 
-PORTABLE OPTION
-Extract the entire Portable.zip into one folder, then run
-AppVolumeController.exe. Keep the extracted files together. The portable
-version uses the same preferences location as the installed app.
+STANDALONE OPTION
+Keep AppVolumeController.exe in a permanent folder. Open it and pin its
+running taskbar icon. Close it and replace that file in place to upgrade.
+F1 should open offline help even when the EXE is the only file present.
+Both versions share preferences.
+
+PIN CHECK
+Remove an old pin that opens a script or a versioned development build.
+After upgrading, launch the mixer from its existing pin. Confirm the new
+version opens without a command window or a duplicate taskbar button.
 
 TRY THESE THINGS
 - In Demo, press Ctrl+O. Change the second output, then choose Test. The

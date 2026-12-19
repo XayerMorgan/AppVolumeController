@@ -4,7 +4,12 @@
 
 A native Windows volume mixer for games, chat, browsers and media. Adjust the master dial, see eight seconds of stereo output history and balance apps or individual playback devices.
 
-The screenshots show **1.2.0-beta.4**. In a local build, open `Demo.cmd` to explore six simulated channels without touching Windows audio, or use `Run.cmd` for the live mixer. The previous stable release is linked below.
+**1.2.0-beta.5** provides two Windows executables in `releases`. Choose one. The screenshots show the mixer shared by both versions.
+
+| File | Use it for |
+| --- | --- |
+| **AppVolumeController-Setup.exe** | Install once and pin **App Volume Controller** from Start. Recommended for a permanent taskbar pin. |
+| **AppVolumeController.exe** | Run directly or copy this single file to a permanent folder. No installation or extraction needed. |
 
 **[Download v1.1.0](https://github.com/XayerMorgan/AppVolumeController/releases/tag/v1.1.0)** · **[User guide](docs/USER-GUIDE.md)** · **[Report a problem](https://github.com/XayerMorgan/AppVolumeController/issues/new/choose)**
 
@@ -38,16 +43,16 @@ To switch mixes on a new audio session, open a saved mix, choose an app under **
 
 ## Install and start
 
-1. For the local preview, open **releases/AppVolumeController-1.2.0-beta.4-win-x64-Setup.exe** after building the installer. Public downloads are on [Releases](https://github.com/XayerMorgan/AppVolumeController/releases).
-2. Run it and follow the installer. A desktop shortcut is optional.
-3. Open **App Volume Controller** from Start. For a silent tour, choose **App Volume Controller Demo**.
+1. Close any open mixers. Run **AppVolumeController-Setup.exe** and keep the same installation folder when upgrading.
+2. Search Start for **App Volume Controller**, right-click the main app and select **Pin to taskbar**. Remove any old pin pointing to a script or versioned build.
+3. Launch the mixer from the pin. Select **Demo** inside the app for a silent tour.
 4. Play some audio in an app, then adjust its fader. Apps appear automatically; **Rescan** (`F5`) checks immediately.
 
 Requires **Windows 10 22H2 (build 19045) or Windows 11**, with an x64-compatible PC and a playback device. Windows 11 22H2+ enables the translucent **Mica** backdrop (with automatic solid fallback on Windows 10 and in High contrast). Intel/AMD x64 is tested; Windows on ARM is unverified. The installer includes .NET and installs for your account without administrator access. No login is required.
 
 **Unsigned release:** Windows may display an unknown-publisher or SmartScreen warning. Download only from the official release page and decide whether you trust the release before running it. SHA-256 checksums are included; they are not a digital signature.
 
-Prefer no installer? Download **Portable.zip**, extract the entire archive, and run `AppVolumeController.exe`. Keep the files together. GitHub's **Source code** ZIP/TAR archives are for developers and do not contain a ready-to-run app.
+For the standalone, open **AppVolumeController.exe** and pin its running icon. To update, close the app and replace that EXE in place. Keep the same filename and folder. Both versions share settings. The `Info` folder contains the guide, license, testing checklist and checksums. F1 works with the standalone EXE alone.
 
 ## What it does
 
@@ -86,7 +91,7 @@ When reporting a problem, include the app version, Windows version, installation
 
 ## Updates and uninstall
 
-Close the app, then run a newer installer from Releases. Preferences are retained. Remove the app through **Windows Settings → Apps → Installed apps** (Apps & features on Windows 10). Uninstall leaves preferences at `%LOCALAPPDATA%\AppVolumeController\preferences.json` for a later reinstall. Installed and portable copies use the same settings location.
+Close the app, then run a newer installer from Releases. Preferences are retained. Remove the app through **Windows Settings → Apps → Installed apps** (Apps & features on Windows 10). Uninstall leaves preferences at `%LOCALAPPDATA%\AppVolumeController\preferences.json` for a later reinstall. Installed and standalone copies use the same settings location.
 
 ## Build from source
 
@@ -96,10 +101,10 @@ On Windows with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/1
 git clone https://github.com/XayerMorgan/AppVolumeController.git
 cd AppVolumeController
 .\Build.ps1
-.\Run.cmd
+.\releases\AppVolumeController.exe
 ```
 
-The script publishes a self-contained app to `artifacts/builds/<version>/win-x64`. If PowerShell blocks a script, use a one-time process invocation from a source checkout you trust: `powershell -NoProfile -ExecutionPolicy Bypass -File .\Build.ps1`. No machine-wide execution-policy change is needed.
+Use `.\Build.ps1 -Installer` with Inno Setup to create both files. A fresh checkout with only the SDK can build the standalone. Development output in `artifacts` changes between versions. Pin the installed app or the standalone in its permanent folder.
 
 See [development and release instructions](docs/DEVELOPMENT.md) for verification, installer creation, and the project layout. [Contribution guidelines](CONTRIBUTING.md) cover focused pull requests and accessibility expectations.
 

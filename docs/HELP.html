@@ -63,17 +63,17 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 
 <section id="start">
 <h2>Get started</h2>
-<p>You need Windows 10 22H2 (build 19045) or Windows 11 and a playback device. Windows 11 22H2+ supports the translucent <strong>Mica</strong> window backdrop; Windows 10 and High contrast automatically use solid surfaces. Intel/AMD 64-bit PCs are tested; Windows on ARM is unverified. The installer and portable package include .NET, so no separate runtime installation is needed.</p>
+<p>You need Windows 10 22H2 (build 19045) or Windows 11 and a playback device. Windows 11 22H2+ supports the translucent <strong>Mica</strong> window backdrop; Windows 10 and High contrast automatically use solid surfaces. Intel/AMD 64-bit PCs are tested; Windows on ARM is unverified. The installer and standalone EXE include .NET, so no separate runtime installation is needed.</p>
 <ol>
-<li>Download <strong>Setup.exe</strong> from the <a href="https://github.com/XayerMorgan/AppVolumeController/releases">official releases page</a>. GitHub's automatically generated “Source code” archives are for developers.</li>
-<li>Run the installer. It installs for your account and offers an optional desktop shortcut.</li>
-<li>Open <strong>App Volume Controller</strong> from the Start menu.</li>
+<li>Close any open mixers and run <strong>AppVolumeController-Setup.exe</strong>. Keep the same installation folder during upgrades.</li>
+<li>Search Start for <strong>App Volume Controller</strong>. Right-click the main app and choose <strong>Pin to taskbar</strong>. Open the app from that pin.</li>
+<li>If an old pin opens an earlier build or a command window, unpin it once. The installer and the demo are separate from the main app.</li>
 <li>Play audio in an app. It appears within about three seconds; choose <strong>Rescan</strong> (<kbd>F5</kbd>) in the title bar to check immediately.</li>
 <li>Adjust that app's fader or toggle <strong>Mute</strong>.</li>
 </ol>
 <div class="card"><strong>About this release</strong><p>The release is unsigned, so Windows may show an unknown-publisher or SmartScreen warning. Check that your download comes from the official repository before deciding whether to run it. Do not disable Windows security protections to install the app.</p></div>
-<h3>Prefer a portable copy?</h3>
-<p>Download <strong>Portable.zip</strong>, extract the entire archive, then run <code>AppVolumeController.exe</code>. Keep its files together. It stores preferences in the same location as the installed version.</p>
+<h3>Standalone EXE</h3>
+<p>Keep <code>AppVolumeController.exe</code> in a permanent folder. Open it, right-click its taskbar icon and select <strong>Pin to taskbar</strong>. To update, close it and replace the file at the same path. The standalone includes this guide and shares settings with the installed app.</p>
 </section>
 
 <section id="views">
@@ -188,7 +188,7 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <details><summary>My volume settings came back after restarting an app</summary><p>When <strong>Remember my volume changes</strong> is enabled in the footer, saved values are restored for new sessions. Turn the toggle off to stop automatic restoration.</p></details>
 <details><summary>A custom accent looks lighter or darker than the hex code I typed</summary><p>The app adjusts the displayed shade to maintain WCAG 4.5:1 text and 3:1 control contrast on every surface. Your original hex value remains saved, while the preview shows the effective shade.</p></details>
 <details><summary>Settings cannot be saved</summary><p>The app writes to <code>%LOCALAPPDATA%\AppVolumeController</code>. Check disk space and folder permissions. Appearance stays open after a save error so you can retry or cancel.</p></details>
-<details><summary>Help does not open</summary><p>Open <code>HELP.html</code> in the app's folder directly in your browser, or view the <a href="https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/USER-GUIDE.md">online user guide</a>.</p></details>
+<details><summary>Help does not open</summary><p>Check your default browser. The standalone writes a copy to <code>%LOCALAPPDATA%\AppVolumeController\Help\HELP.html</code> when you request help. You can also view the <a href="https://github.com/XayerMorgan/AppVolumeController/blob/main/docs/USER-GUIDE.md">online user guide</a>.</p></details>
 </section>
 
 <section id="settings">
@@ -204,7 +204,7 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <p>Source code is available under the MIT license at <a href="https://github.com/XayerMorgan/AppVolumeController">github.com/XayerMorgan/AppVolumeController</a>.</p>
 </section>
 
-<footer>App Volume Controller · MIT license · Third-party notices are included in the application's licenses folder.</footer>
+<footer>App Volume Controller · MIT license · Third-party notices are in this guide for standalone users and in the licenses folder for installed copies.</footer>
 </main>
 </body>
 </html>

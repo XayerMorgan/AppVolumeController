@@ -51,7 +51,7 @@ try {
     }
 
     # Limit new files to project sources, build definitions, guides and sample artwork.
-    $paths = @('Build.ps1','Run.cmd','Demo.cmd','Directory.Build.props','.gitattributes','.gitignore',
+    $paths = @('Build.ps1','Directory.Build.props','.gitattributes','.gitignore',
         'AGENTS.md','README.md','CHANGELOG.md','CONTRIBUTING.md','LICENSE',
         'src/*.cs','src/*.xaml','src/*.csproj','src/*.manifest','src/AppVolumeController/Assets/*.png',
         'src/AppVolumeController/Assets/*.ico','src/AppVolumeController/Assets/*.svg',

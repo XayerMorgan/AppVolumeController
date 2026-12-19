@@ -4,9 +4,12 @@
     <UseWPF>true</UseWPF><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\speaker.ico</ApplicationIcon>
-    <Version>1.2.0-beta.4</Version>
-    <AssemblyVersion>1.2.0.4</AssemblyVersion>
-    <FileVersion>1.2.0.4</FileVersion>
+    <Version>1.2.0-beta.5</Version>
+    <AssemblyVersion>1.2.0.5</AssemblyVersion>
+    <FileVersion>1.2.0.5</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <HelpSource Condition="'$(HelpSource)' == ''">..\..\docs\HELP.html</HelpSource>
+    <DefineConstants Condition="'$(PublishSingleFile)' == 'true'">$(DefineConstants);STANDALONE</DefineConstants>
     <Product>App Volume Controller</Product>
     <Description>A Windows application volume mixer with accessible themes and per-app controls.</Description>
   </PropertyGroup>
@@ -17,6 +20,7 @@
   </ItemGroup>
   <ItemGroup><Compile Include="..\..\tests\AppVolumeController.Checks\*.cs" Link="Checks\%(Filename)%(Extension)" /></ItemGroup>
   <ItemGroup>
-    <Content Include="..\..\docs\HELP.html" Link="HELP.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="$(HelpSource)" LogicalName="AppVolumeController.Help.html" />
+    <Content Condition="'$(PublishSingleFile)' != 'true'" Include="..\..\docs\HELP.html" Link="HELP.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -1044,15 +1044,14 @@ public partial class MainWindow : Window
 
     private void HelpClick(object sender, RoutedEventArgs e)
     {
-        string path = System.IO.Path.Combine(AppContext.BaseDirectory, "HELP.html");
         try
         {
-            if (!System.IO.File.Exists(path)) throw new System.IO.FileNotFoundException("HELP.html is missing from the application folder.");
+            string path = DesktopIntegration.HelpPath();
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch (Exception ex)
         {
-            SetStatus("Could not open help. Open HELP.html in the app folder or visit the project's GitHub user guide.", true);
+            SetStatus("Could not open help. Check the default browser or visit the project's GitHub user guide.", true);
             Status.ToolTip = ex.Message;
         }
     }

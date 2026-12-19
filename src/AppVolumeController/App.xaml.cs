@@ -7,6 +7,7 @@ public partial class App : Application
  private Mutex? runningMutex;
  protected override void OnStartup(StartupEventArgs e)
  {
+  DesktopIntegration.Initialize(e.Args.Contains("--demo"));
   base.OnStartup(e);
   if(e.Args.Contains("--logic-test")) { Environment.Exit(UiTest.RunLogic()); return; }
   if(e.Args.Contains("--self-test")) { Environment.Exit(SelfTest.Run()); return; }

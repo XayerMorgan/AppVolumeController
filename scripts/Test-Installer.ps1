@@ -4,7 +4,7 @@ param([string]$InstallerPath)
 
 [xml]$project = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'src\AppVolumeController\AppVolumeController.csproj')
 $version = [string]$project.Project.PropertyGroup.Version
-if (-not $InstallerPath) { $InstallerPath = Join-Path $RepositoryRoot "releases\AppVolumeController-$version-win-x64-Setup.exe" }
+if (-not $InstallerPath) { $InstallerPath = Join-Path $RepositoryRoot 'releases\AppVolumeController-Setup.exe' }
 if (-not (Test-Path -LiteralPath $InstallerPath -PathType Leaf)) { throw 'Build the installer before running this check.' }
 $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8772141F-185B-43D4-9B82-FE433835C4B7}_is1'
 if (Test-Path -LiteralPath $uninstallKey) { throw 'An installed copy already exists. This check will not replace an existing installation. Use a clean Windows test account instead.' }
@@ -55,6 +55,16 @@ try {
     Assert-Check ($demo.TargetPath -eq $installedExe -and $demo.Arguments -eq '--demo') 'Demo opens the same executable in silent preview mode'
     [Runtime.InteropServices.Marshal]::FinalReleaseComObject($demo) | Out-Null
     [Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell) | Out-Null
+
+    $explorer = New-Object -ComObject Shell.Application
+    $shortcuts = $explorer.NameSpace($startMenuFolder)
+    $mixerLink = $shortcuts.ParseName('App Volume Controller.lnk')
+    $demoLink = $shortcuts.ParseName('App Volume Controller Demo.lnk')
+    Assert-Check ($mixerLink.ExtendedProperty('System.AppUserModel.ID') -eq 'XayerMorgan.AppVolumeController') 'The Start shortcut matches the mixer taskbar identity'
+    Assert-Check ($demoLink.ExtendedProperty('System.AppUserModel.ID') -eq 'XayerMorgan.AppVolumeController.Demo') 'Demo and live mixer shortcuts have separate identities'
+    foreach ($item in $mixerLink, $demoLink, $shortcuts, $explorer) {
+        [Runtime.InteropServices.Marshal]::FinalReleaseComObject($item) | Out-Null
+    }
 
     Invoke-CheckedProcess $installedExe '--smoke-test'
     Assert-Check (Test-Path -LiteralPath (Join-Path $installDirectory 'ui-smoke.png')) 'The installed app starts, reads audio devices, renders, and closes'

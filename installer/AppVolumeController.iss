@@ -41,8 +41,8 @@ RestartApplications=no
 WizardStyle=modern
 Compression=lzma2
 SolidCompression=yes
-OutputDir={#RepoRoot}\releases
-OutputBaseFilename=AppVolumeController-{#AppVersion}-win-x64-Setup
+OutputDir={#RepoRoot}\artifacts\package
+OutputBaseFilename=AppVolumeController-Setup
 Uninstallable=yes
 UninstallDisplayName=App Volume Controller
 UsePreviousAppDir=yes
@@ -60,11 +60,11 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.pdb,*.log,ui-checks\*,ui-smoke.png,*.tmp"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\App Volume Controller"; Filename: "{app}\AppVolumeController.exe"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"
-Name: "{group}\App Volume Controller Demo"; Filename: "{app}\AppVolumeController.exe"; Parameters: "--demo"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"
+Name: "{group}\App Volume Controller"; Filename: "{app}\AppVolumeController.exe"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"; AppUserModelID: "XayerMorgan.AppVolumeController"
+Name: "{group}\App Volume Controller Demo"; Filename: "{app}\AppVolumeController.exe"; Parameters: "--demo"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"; AppUserModelID: "XayerMorgan.AppVolumeController.Demo"; Flags: preventpinning
 Name: "{group}\Testing guide"; Filename: "{app}\TESTING.txt"
 Name: "{group}\User help"; Filename: "{app}\HELP.html"
-Name: "{autodesktop}\App Volume Controller"; Filename: "{app}\AppVolumeController.exe"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"; Tasks: desktopicon
+Name: "{autodesktop}\App Volume Controller"; Filename: "{app}\AppVolumeController.exe"; WorkingDir: "{app}"; IconFilename: "{app}\AppVolumeController.exe"; AppUserModelID: "XayerMorgan.AppVolumeController"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\AppVolumeController.exe"; Description: "Open App Volume Controller"; Flags: nowait postinstall skipifsilent

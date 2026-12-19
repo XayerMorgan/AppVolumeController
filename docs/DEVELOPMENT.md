@@ -13,12 +13,12 @@ The build uses `dotnet` from PATH, or the optional private SDK under `%LOCALAPPD
 
 ```powershell
 .\Build.ps1
-.\Run.cmd
+.\releases\AppVolumeController.exe
 
 # Logic, UI, Core Audio, and startup checks in a separate verification folder.
 .\Build.ps1 -Verify
 
-# Self-contained installer, portable ZIP, offline help, MIT license, and checksums.
+# Standalone EXE, installer, offline help, MIT license, and checksums.
 .\Build.ps1 -Installer -Verify
 
 # Installs a temporary copy, verifies it, reinstalls it, then removes it.
@@ -27,7 +27,7 @@ The build uses `dotnet` from PATH, or the optional private SDK under `%LOCALAPPD
 
 Close running copies first. The installer check refuses to replace an existing registered installation. Its temporary app and logs are under `artifacts/installer-test`; it verifies the installed payload, shortcut target/icon, uninstall registration, startup, and unchanged user preferences. A failed test attempts to uninstall only its own temporary copy.
 
-Use `Demo.cmd` after building, or launch the executable with `--demo`. This mode creates no audio service and saves no edits. Its sample channels use generated peak values only.
+Select **Demo** in the mixer or launch the executable with `--demo`. This mode creates no audio service and saves no edits. Its sample channels use generated peak values only.
 
 `MixEngine` applies gain and mute changes to session IDs. Logic tests use in-memory targets for partial writes, disconnects and undo. `MixChecks.cs` also drives the WPF dialogs and demo in UI tests.
 
@@ -92,7 +92,9 @@ Use the timestamp and mixer version in `AudioCheck.log` beside the executable. T
 | `artifacts/` | Ignored build intermediates, publish output, and verification results |
 | `releases/` | Ignored release binaries, guides, and checksums |
 
-`Directory.Build.props` routes intermediates into `artifacts`. Legacy outputs may be archived locally under `artifacts/legacy-output`; they are not published. Each version publishes under `artifacts/builds/<version>/win-x64`. After a successful build the script writes `artifacts/latest.txt`. Both launchers read this version. Close the same version before rebuilding. Earlier versions can remain open during packaging.
+`Directory.Build.props` routes intermediates into `artifacts`. The installer and audio checker use the folder build under `artifacts/builds/<version>/win-x64`. The standalone is a separate self-contained single-file publish. The script verifies it in isolation before replacing `releases/AppVolumeController.exe`. Close that EXE before building. `artifacts/latest.txt` records the most recent successful build for diagnostics.
+
+Use `-Installer` to generate `releases/AppVolumeController-Setup.exe`. Future builds refresh both executables when the installer already exists or local publishing is enabled. The installer reuses the previous installation folder and AppId. The live process and its shortcuts share a version-independent Windows AppUserModelID. Demo uses a separate ID. The standalone uses its own fixed executable path. Keep these names stable across releases.
 
 ## Prepare a release
 
@@ -100,7 +102,7 @@ Use the timestamp and mixer version in `AudioCheck.log` beside the executable. T
 2. Update `CHANGELOG.md`, relevant help pages, download links, and release notes. Keep the installer AppId unchanged.
 3. Run `Build.ps1 -Installer -Verify`, then `scripts/Test-Installer.ps1` on a clean installation account.
 4. Check the package contents and `SHA256SUMS.txt`. Include the MIT license and all runtime/dependency notices. Do not package screenshots of live user sessions, preferences, logs, signing keys, or build intermediates.
-5. Commit the verified source and create an annotated version tag. Publish that tag's installer, ZIP, `HELP.html`, `TESTING.txt`, `LICENSE.txt`, and `SHA256SUMS.txt` as GitHub Release assets. Mark beta releases as prereleases.
+5. Commit the verified source. For a public release, create an annotated version tag and publish the two EXEs plus the supporting files from `releases/Info`. Mark beta releases as prereleases.
 
 Binaries are not committed to Git. Releases are currently unsigned; disclose this in the download instructions. Never disable platform security protections or distribute a signing key in the repository.
 
@@ -110,6 +112,6 @@ Binaries are not committed to Git. Releases are currently unsigned; disclose thi
 
 ## UI and documentation changes
 
-Use semantic brushes in `ThemeService` and `App.xaml`. Preserve keyboard commands, screen-reader labels, and text cues. Verify minimum window widths at 200% text. Keep `docs/HELP.html` fully offline, without external scripts/fonts/tracking; it is copied beside the EXE during both build and publish.
+Use semantic brushes in `ThemeService` and `App.xaml`. Preserve keyboard commands, screen-reader labels, and text cues. Verify minimum window widths at 200% text. Keep `docs/HELP.html` fully offline. The installed app includes a copy beside the EXE. The standalone embeds the guide with dependency notices and writes it to the user's local app data on F1.
 
 After UI changes, regenerate sample renders with the UI checks and copy `mixer-refined-dark.png`, `mixer-studio-console.png`, `mixer-refined-light.png`, `outputs.png`, `mini-mixer.png`, `mix-review.png`, and `appearance-v2.png` from the sample UI output into `docs/images`. Never use the real-device smoke screenshot for public documentation. `scripts/Generate-Icon.ps1` regenerates the app ICO, matching favicon, and PNG.

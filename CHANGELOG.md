@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0-beta.5
+
+- Added a standalone Windows EXE with offline help and runtime notices. Both the app and installer now have fixed filenames in `releases`.
+- Matched the installed mixer's Windows taskbar identity to its shortcuts and separated the demo identity. Upgrades reuse the existing installation folder.
+- Removed the command-file launchers and moved release documentation and checksums into `releases/Info`.
+
 ## 1.2.0-beta.4
 
 - Added Outputs (Ctrl+O) with a stereo meter, volume, mute, test chime and separate default action for each playback device. Demo includes six silent, simulated outputs.

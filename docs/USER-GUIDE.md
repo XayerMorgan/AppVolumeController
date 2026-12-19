@@ -6,13 +6,13 @@
 
 ## Install
 
-1. From Releases, download the versioned **Setup.exe**, then run it. This installs for your Windows account, adds a Start menu shortcut, and offers an optional desktop shortcut.
-2. Start **App Volume Controller** from the Start menu.
+1. Close all mixer windows and run **AppVolumeController-Setup.exe**. Keep the same installation folder during upgrades. The default is `%LOCALAPPDATA%\Programs\AppVolumeController`.
+2. Search Start for **App Volume Controller**, right-click the main app and select **Pin to taskbar**. Launch the mixer from this pin.
 3. Play audio in an app. It appears automatically within about three seconds; select **Rescan** (`F5`) in the title bar for an immediate update.
 
 The release includes .NET. Requirements: Windows 10 22H2 (build 19045) or Windows 11, an x64-compatible PC, and a working playback device. Windows 11 22H2+ supports the translucent **Mica** window backdrop (with automatic solid fallback on Windows 10 and in High contrast). Intel/AMD x64 is tested; Windows on ARM is unverified.
 
-For a portable copy, download **Portable.zip**, extract the entire archive, and run `AppVolumeController.exe`. Keep all files together. GitHub's automatically generated Source code archives are for building the app, not installing it.
+For a standalone copy, keep **AppVolumeController.exe** in a permanent folder. Open it, right-click the running taskbar icon and choose **Pin to taskbar**. Close it before replacing the EXE in the same location. The standalone includes offline help and uses the same preferences as the installed app.
 
 **Unsigned release:** Windows may show an unknown-publisher or SmartScreen warning. Use the official release page and decide whether you trust the file before running it. Do not disable Windows security protections. `SHA256SUMS.txt` allows comparison with the published files; it is not a digital signature. To calculate a downloaded file's hash in PowerShell, run `Get-FileHash -Algorithm SHA256 '.\downloaded-file.exe'`.
 
@@ -144,7 +144,7 @@ The same offline help is available as `HELP.html` beside the executable and thro
 | Old volumes return after restarting an app | Turn off **Remember my volume changes** in the footer to stop restoration for new sessions. |
 | Custom color differs from the typed hex | The displayed shade is adjusted for readability; Windows high contrast also overrides custom accents. |
 | Settings cannot be saved | Check disk space and write permission for `%LOCALAPPDATA%\AppVolumeController`. |
-| Portable app will not start | Extract the entire ZIP and retain every file. |
+| Pin opens an old version or a command window | Unpin the old target once. Pin the main app from Start or the standalone in its permanent folder. |
 | Help does not open | Open `HELP.html` manually in a browser or use this online guide. |
 
 ## Preferences, privacy, and backups
