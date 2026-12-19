@@ -50,9 +50,17 @@ public partial class MainWindow
             new AppRow { Key="obs64", Name="OBS Studio", Volume=50, Muted=true, Detail="Recording" },
             new AppRow { Key="spotify", Name="Spotify", Volume=30, Detail="Music" },
             new AppRow { Key="steam", Name="Steam", Volume=68, Detail="Notifications" }
+        }, new[]
+        {
+            new OutputDeviceInfo("preview-headphones", "Studio headphones", true),
+            new OutputDeviceInfo("preview-chat", "Headset · Voice chat", false),
+            new OutputDeviceInfo("preview-game", "Monitor audio", false),
+            new OutputDeviceInfo("preview-speakers", "Desk speakers", false),
+            new OutputDeviceInfo("preview-browser", "Stream output", false),
+            new OutputDeviceInfo("preview-hdmi", "HDMI display", false)
         });
         SeedDemoMixes();
-        SetStatus("Select a mix to compare levels, then apply it or cancel.");
+        SetStatus(ShowOutputs ? "Try a device test or switch the simulated default." : "Select a mix to compare levels, then apply it or cancel.");
         demoTimer.Tick += (_, _) => UpdateDemo(Environment.TickCount64);
         if (SystemParameters.ClientAreaAnimation && !ThemeService.UsesHighContrast) demoTimer.Start();
         long now = Environment.TickCount64;
@@ -98,12 +106,13 @@ public partial class MainWindow
             {
                 bool wasPlaying = row.IsPlaying;
                 row.UpdateBallistics(left, right, 0.04);
+                playingChanged |= row.TrackSignal(left, right, now);
                 playingChanged |= row.IsPlaying != wasPlaying;
             }
             sumL += left;
             sumR += right;
         }
-        if (testTimer.IsEnabled)
+        if (testTimer.IsEnabled && testDeviceId == (DeviceSelector.SelectedItem as OutputDeviceInfo)?.Id)
         {
             bool both = currentTest == TestSoundKind.Chime;
             sumL = both || now - testStarted < 650 ? .8f : 0;
@@ -113,6 +122,7 @@ public partial class MainWindow
         float l = Math.Min(1, sumL * volume), r = Math.Min(1, sumR * volume);
         PushHistory(l, r, now);
         if (historyOnly) return;
+        if (ShowOutputs && !miniMode) SampleDemoOutputs(now);
         ApplyMasterBallistics(l, r, 0.04);
         RefreshPlayingFilter();
     }

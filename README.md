@@ -2,11 +2,17 @@
 
 # App Volume Controller
 
-A native Windows volume mixer for games, chat, browsers and media. Adjust the master dial, see eight seconds of stereo output history and balance each app in List or Studio Console view.
+A native Windows volume mixer for games, chat, browsers and media. Adjust the master dial, see eight seconds of stereo output history and balance apps or individual playback devices.
 
-The screenshots show **1.2.0-beta.3**. In a local build, open `Demo.cmd` to explore six simulated channels without touching Windows audio, or use `Run.cmd` for the live mixer. The previous stable release is linked below.
+The screenshots show **1.2.0-beta.4**. In a local build, open `Demo.cmd` to explore six simulated channels without touching Windows audio, or use `Run.cmd` for the live mixer. The previous stable release is linked below.
 
 **[Download v1.1.0](https://github.com/XayerMorgan/AppVolumeController/releases/tag/v1.1.0)** · **[User guide](docs/USER-GUIDE.md)** · **[Report a problem](https://github.com/XayerMorgan/AppVolumeController/issues/new/choose)**
+
+### Check each playback device
+
+Press **Ctrl+O** for **Outputs**. Each device shows its volume, mute state, stereo activity and connected apps when Windows provides them. Use **Test** to hear a chime on a specific output. Only **Set default** on a card switches playback and calls.
+
+![Six simulated playback devices with individual meters, volume controls and a shared output history](docs/images/outputs.png)
 
 ### Mini mixer
 
@@ -24,7 +30,7 @@ Press **Ctrl+M** for a floating mixer. Pin it above your game, limit the list to
 
 ### Save a mix for calls, games or music
 
-Set the faders, press **Ctrl+S**, and give the mix a name. Pick one of three saved mixes to compare levels before applying. Choose **Apply mix** for an immediate change or **Fade 0.6 s** for a gradual one. The master output stays as you set it. Use **Ctrl+Z** to undo the last mix or all-app change.
+Set the faders, press **Ctrl+S**, and give the mix a name. Pick one of three saved mixes to compare levels before applying. Choose **Apply mix** for an immediate change or **Fade 0.6 s** for a gradual one. The master output stays as you set it. Use **Ctrl+Z** and **Ctrl+Y** to step back and forward through up to 12 mix and group changes. Later manual adjustments are protected.
 
 To switch mixes on a new audio session, open a saved mix, choose an app under **Auto-apply**, then click **Save rule**. Automatic changes and global shortcuts are off by default.
 
@@ -32,7 +38,7 @@ To switch mixes on a new audio session, open a saved mix, choose an app under **
 
 ## Install and start
 
-1. For the local preview, open **releases/AppVolumeController-1.2.0-beta.3-win-x64-Setup.exe** after building the installer. Public downloads are on [Releases](https://github.com/XayerMorgan/AppVolumeController/releases).
+1. For the local preview, open **releases/AppVolumeController-1.2.0-beta.4-win-x64-Setup.exe** after building the installer. Public downloads are on [Releases](https://github.com/XayerMorgan/AppVolumeController/releases).
 2. Run it and follow the installer. A desktop shortcut is optional.
 3. Open **App Volume Controller** from Start. For a silent tour, choose **App Volume Controller Demo**.
 4. Play some audio in an app, then adjust its fader. Apps appear automatically; **Rescan** (`F5`) checks immediately.
@@ -45,7 +51,8 @@ Prefer no installer? Download **Portable.zip**, extract the entire archive, and 
 
 ## What it does
 
-- **Two mixer layouts.** List places stereo levels under each horizontal fader. Console pairs vertical faders with meters and a graduated scale. Both layouts have a rotary master control, a horizontal slider and four volume presets.
+- **Find a brief sound.** Recent keeps connected apps visible for a minute after their last signal. The clock icon in Mini opens the same filter.
+- **Two app layouts.** List places stereo levels under each horizontal fader. Console pairs vertical faders with meters and a graduated scale. Both layouts have a rotary master control, a horizontal slider and four volume presets.
 - **Output history.** See left and right peaks for the last eight seconds, with a half-second peak readout in dBFS. Only peak measurements are held in memory. No audio is recorded.
 - **Live stereo LED meters:** 30 fps WASAPI L/R peak metering with instant attack, smooth dB-linear release, 1.2 s peak-hold ticks, and a calm standby state when silent (paused automatically while minimized).
 - **Per-app color identity:** Extracts high-resolution executable icons and a contrast-safe dominant tint for each app's fader, icon glow, and channel strip stripe.
@@ -97,6 +104,8 @@ The script publishes a self-contained app to `artifacts/builds/<version>/win-x64
 See [development and release instructions](docs/DEVELOPMENT.md) for verification, installer creation, and the project layout. [Contribution guidelines](CONTRIBUTING.md) cover focused pull requests and accessibility expectations.
 
 ## Verification and limits
+
+For an unattended live check, run `.\scripts\Build-AudioCheck.ps1` after building the mixer. Open `artifacts\AudioCheck\AudioCheck.exe` from your Windows desktop or pass `--quiet` for a windowless run. It verifies volume, mute and restoration on a separate silent process. Read the result in `AudioCheck.log` beside the executable. See [desktop verification and exit codes](docs/DEVELOPMENT.md#unattended-live-app-volume-check).
 
 Local checks cover palette contrast, preferences, UI Automation labels, keyboard navigation, search, large-text layouts, audio controls on a silent test session, and installer install/reinstall/uninstall behavior. GitHub Actions builds on Windows and checks palettes and preference compatibility without requiring audio hardware.
 

@@ -45,14 +45,21 @@
                                      ToolTip="Refined Native list view" AutomationProperties.Name="List view">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconList}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                <TextBlock Text="List" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" FontSize="12" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                                <TextBlock x:Name="ListModeLabel" Text="List" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" FontSize="12" VerticalAlignment="Center" TextWrapping="NoWrap"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="ViewConsoleRadio" GroupName="LayoutView" Style="{StaticResource SegmentedRadio}" MinHeight="28" Padding="10,3" Click="ViewToggleClick" Tag="Console"
                                      ToolTip="Studio Console channel-strip view" AutomationProperties.Name="Console view">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource IconConsole}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                <TextBlock Text="Console" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" FontSize="12" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                                <TextBlock x:Name="ConsoleModeLabel" Text="Console" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" FontSize="12" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="ViewOutputsRadio" GroupName="LayoutView" Style="{StaticResource SegmentedRadio}" MinHeight="28" Padding="10,3" Click="ViewToggleClick" Tag="Outputs"
+                                     ToolTip="Control each playback device (Ctrl+O)" AutomationProperties.Name="Outputs view">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconHeadphones}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                <TextBlock x:Name="OutputsModeLabel" Text="Outputs" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" FontSize="12" VerticalAlignment="Center" TextWrapping="NoWrap"/>
                             </StackPanel>
                         </RadioButton>
                         <Button x:Name="MiniButton" Style="{StaticResource GhostButton}" Padding="9,3" MinHeight="28" Click="MiniClick"
@@ -241,6 +248,21 @@
                         </Grid>
                     </Border>
 
+                    <Border x:Name="SessionCard" Visibility="Collapsed" Style="{StaticResource Card}" Padding="17,15">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Path Data="{StaticResource IconEqualizer}" Fill="{DynamicResource LeftBrush}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,9,0"/>
+                                <TextBlock Text="Audio status" FontWeight="SemiBold" FontSize="{DynamicResource SubheadingSize}"/>
+                            </DockPanel>
+                            <TextBlock x:Name="OutputAccess" FontWeight="SemiBold" Margin="0,0,0,6" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="SessionAccess" Style="{StaticResource SecondaryText}" TextWrapping="Wrap"/>
+                            <WrapPanel x:Name="AccessActions" Margin="0,12,0,0">
+                                <Button Content="Rescan" Click="RefreshClick" Margin="0,0,7,4" MinHeight="30"/>
+                                <Button x:Name="AccessMixer" Content="Windows mixer" Click="WindowsMixerClick" Margin="0,0,0,4" MinHeight="30"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Output Devices Card (shown in 2-column mode) -->
                     <Border x:Name="OutputDevicesCard" Style="{StaticResource Card}" Padding="16,14">
                         <StackPanel>
@@ -329,7 +351,7 @@
                                 <TextBlock Grid.Column="3" Text="−2 s" Style="{StaticResource TertiaryText}" HorizontalAlignment="Center"/>
                                 <TextBlock Grid.Column="4" Text="Now" Style="{StaticResource TertiaryText}" HorizontalAlignment="Right"/>
                             </Grid>
-                            <Border BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Margin="0,7,0,0" Padding="0,9,0,0">
+                            <Border x:Name="MixBar" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,1,0,0" Margin="0,7,0,0" Padding="0,9,0,0">
                                 <WrapPanel>
                                     <TextBlock Text="Mixes" FontWeight="SemiBold" Margin="0,0,15,4" VerticalAlignment="Center" FontSize="{DynamicResource BodySize}"/>
                                     <WrapPanel x:Name="MixButtons" VerticalAlignment="Center"/>
@@ -346,6 +368,7 @@
                             </Border>
                         </StackPanel>
                     </Border>
+                    <controls:OutputDeck x:Name="Deck" Visibility="Collapsed"/>
                     <Border x:Name="AppsCard" Style="{StaticResource Card}" Padding="16,12,16,10">
                     <StackPanel>
                         <!-- Apps Toolbar Header -->
@@ -362,13 +385,14 @@
                                     <TextBlock x:Name="AppCount" Text="0 connected" FontSize="{DynamicResource SmallSize}" Foreground="{DynamicResource Text2Brush}" AutomationProperties.LiveSetting="Polite"/>
                                 </Border>
 
-                                <!-- Segmented Filter: All / Favorites / Playing -->
+                                <!-- Segmented Filter: All / Favorites / Playing / Recent -->
                                 <Border Background="{DynamicResource Surface1Brush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" CornerRadius="8" Padding="2" Margin="0,0,10,4" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal">
+                                    <WrapPanel Orientation="Horizontal">
                                         <RadioButton x:Name="FilterAll" Content="All" GroupName="AppFilter" Style="{StaticResource SegmentedRadio}" IsChecked="True" Click="FilterClick"/>
                                         <RadioButton x:Name="FavoritesOnly" Content="Favorites" GroupName="AppFilter" Style="{StaticResource SegmentedRadio}" Click="FilterClick"/>
                                         <RadioButton x:Name="FilterPlaying" Content="Playing" GroupName="AppFilter" Style="{StaticResource SegmentedRadio}" Click="FilterClick"/>
-                                    </StackPanel>
+                                        <RadioButton x:Name="FilterRecent" Content="Recent" GroupName="AppFilter" Style="{StaticResource SegmentedRadio}" Click="FilterClick" ToolTip="Apps with audio in the last 60 seconds" AutomationProperties.HelpText="Audio detected in the last 60 seconds"/>
+                                    </WrapPanel>
                                 </Border>
                             </WrapPanel>
 
@@ -677,6 +701,12 @@
                                     <TextBlock Text="Undo" Style="{StaticResource SecondaryText}" Margin="7,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
+                            <Button x:Name="RedoMixButton" Style="{StaticResource GhostButton}" Click="RedoMixClick" IsEnabled="False" AutomationProperties.Name="Redo last mix or all-app change" AutomationProperties.AcceleratorKey="Ctrl+Y" ToolTip="Redo the last mix or all-app change (Ctrl+Y)">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M11,1 L17,7 L11,13 M17,7 H6 A5,5 0 0 0 6,17 H8" Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.8" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Redo" Style="{StaticResource SecondaryText}" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                             <WrapPanel HorizontalAlignment="Right">
                                 <Button Style="{StaticResource GhostButton}" Click="UnmuteAllAppsClick" Margin="0,0,6,0"
                                         AutomationProperties.Name="Unmute all apps" ToolTip="Unmute all connected applications, including hidden apps">
@@ -773,6 +803,10 @@
                 </StackPanel>
             </Border>
             <DockPanel Grid.Row="2" Margin="0,8,0,8">
+                <Button x:Name="MiniRedo" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="6,3" Click="RedoMixClick"
+                        AutomationProperties.Name="Redo last mix change" IsEnabled="{Binding ElementName=RedoMixButton, Path=IsEnabled}" ToolTip="{Binding ElementName=RedoMixButton, Path=ToolTip}">
+                    <Path Data="M11,1 L17,7 L11,13 M17,7 H6 A5,5 0 0 0 6,17 H8" Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.8" Width="16" Height="16" Stretch="Uniform"/>
+                </Button>
                 <Button x:Name="MiniUndo" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="6,3" Click="UndoMixClick"
                         AutomationProperties.Name="Undo last mix change" IsEnabled="{Binding ElementName=UndoMixButton, Path=IsEnabled}" ToolTip="{Binding ElementName=UndoMixButton, Path=ToolTip}">
                     <Path Data="M7,1 L1,7 L7,13 M1,7 H12 A5,5 0 0 1 12,17 H10" Stroke="{DynamicResource Text2Brush}" StrokeThickness="1.8" Width="16" Height="16" Stretch="Uniform"/>
@@ -781,7 +815,7 @@
                         AutomationProperties.Name="Saved mixes" ToolTip="Compare a mix or save the current levels">
                     <StackPanel Orientation="Horizontal">
                         <Path Data="{StaticResource IconConsole}" Fill="{DynamicResource AccentBrush}" VerticalAlignment="Center" Width="15" Height="15" Stretch="Uniform"/>
-                        <TextBlock Text="Mixes" Margin="6,0,0,0" FontSize="{DynamicResource SmallSize}"/>
+                        <TextBlock x:Name="MiniMixLabel" Text="Mixes" Margin="6,0,0,0" FontSize="{DynamicResource SmallSize}"/>
                     </StackPanel>
                 </Button>
                 <StackPanel x:Name="MiniFilterBar" Orientation="Horizontal" HorizontalAlignment="Left">
@@ -791,6 +825,11 @@
                         <Path Data="{StaticResource IconStar}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Width="14" Height="14" Stretch="Uniform"/>
                     </RadioButton>
                     <RadioButton x:Name="MiniPlaying" Tag="Playing" GroupName="MiniFilters" Style="{StaticResource SegmentedRadio}" Click="MiniFilterClick" Padding="10,3" MinHeight="28" Content="Playing"/>
+                    <RadioButton x:Name="MiniRecent" GroupName="MiniFilters" Style="{StaticResource SegmentedRadio}" Click="MiniFilterClick" Padding="9,3" MinHeight="28"
+                                 ToolTip="Recent audio (last 60 seconds)" AutomationProperties.Name="Recent audio, last 60 seconds">
+                        <Path Data="M8,1 A7,7 0 1 1 7.999,1 M8,4 V8 L11,10" StrokeThickness="1.6" Width="16" Height="16" Stretch="Uniform"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                    </RadioButton>
                 </StackPanel>
             </DockPanel>
             <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" x:Name="MiniScroll">

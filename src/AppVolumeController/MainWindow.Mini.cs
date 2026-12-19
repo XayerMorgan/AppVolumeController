@@ -114,6 +114,7 @@ public partial class MainWindow
             MiniAll.IsChecked = FilterAll.IsChecked == true;
             MiniStars.IsChecked = FavoritesOnly.IsChecked == true;
             MiniPlaying.IsChecked = FilterPlaying.IsChecked == true;
+            MiniRecent.IsChecked = FilterRecent.IsChecked == true;
             UpdateMiniSize();
             Width = miniBounds.IsEmpty ? Math.Max(MinWidth, 390) : Math.Max(MinWidth, miniBounds.Width);
             Height = miniBounds.IsEmpty ? Math.Min(700, SystemParameters.WorkArea.Height - 16) : miniBounds.Height;
@@ -151,6 +152,7 @@ public partial class MainWindow
     private void UpdateMiniSize()
     {
         double scale = ThemeService.Current.TextScale;
+        MiniMixLabel.Visibility = ActualWidth < 374 * scale ? Visibility.Collapsed : Visibility.Visible;
         MinWidth = 342 + 172 * (scale - 1);
         MinHeight = 386 + 112 * (scale - 1);
         History.Visibility = Visibility.Visible;
@@ -160,6 +162,7 @@ public partial class MainWindow
     private void MiniFilterClick(object sender, RoutedEventArgs e)
     {
         if (sender == MiniStars) FavoritesOnly.IsChecked = true;
+        else if (sender == MiniRecent) FilterRecent.IsChecked = true;
         else if (sender == MiniPlaying) FilterPlaying.IsChecked = true;
         else FilterAll.IsChecked = true;
         RefreshFilter();

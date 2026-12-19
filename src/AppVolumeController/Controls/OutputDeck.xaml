@@ -1,0 +1,103 @@
+<UserControl x:Class="AppVolumeController.Controls.OutputDeck"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AppVolumeController.Controls"
+             Focusable="False">
+    <StackPanel>
+        <DockPanel Margin="3,0,4,8">
+            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" VerticalAlignment="Center" Padding="10,4">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse x:Name="ActivityDot" Width="7" Height="7" Fill="{DynamicResource Text3Brush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                    <TextBlock x:Name="Activity" Style="{StaticResource SecondaryText}"/>
+                </StackPanel>
+            </Border>
+            <TextBlock Text="Playback devices" FontSize="{DynamicResource HeadingSize}" FontWeight="SemiBold"/>
+        </DockPanel>
+        <TextBlock x:Name="Notice" Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="4,0,6,10"/>
+        <ItemsControl x:Name="Cards" Margin="-5,0" Focusable="False">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="{DynamicResource OutputColumns}"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border x:Name="Card" BorderThickness="1" CornerRadius="14" Background="{DynamicResource Surface1Brush}"
+                            BorderBrush="{DynamicResource HairlineBrush}" Margin="5,0,5,9">
+                        <Grid>
+                            <Border HorizontalAlignment="Left" Width="4" Margin="0,16" CornerRadius="2" Background="{Binding Level.TintBrush}"/>
+                            <StackPanel Margin="15,10,12,8">
+                                <DockPanel>
+                                    <Border Background="{Binding Level.TileBrush}" BorderBrush="{Binding Level.TintGlowBrush}" BorderThickness="1"
+                                            CornerRadius="11" Width="40" Height="40" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding Device.Glyph}" Foreground="{DynamicResource TileInkBrush}" FontSize="22"
+                                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock x:Name="Volume" DockPanel.Dock="Right" Text="{Binding Level.Volume, StringFormat={}{0}%}"
+                                               FontSize="{DynamicResource HeadingSize}" Style="{StaticResource MonoNumber}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Device.Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Device.Name}"/>
+                                        <TextBlock Text="{Binding Level.Detail}" ToolTip="{Binding Level.Detail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                                   Style="{StaticResource TertiaryText}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel Margin="-3,2,0,0">
+                                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding Level.Muted}" Style="{StaticResource MuteIconToggle}" Margin="7,0,0,0"
+                                              IsEnabled="{Binding CanAdjust}" AutomationProperties.Name="{Binding Device.Name, StringFormat=Mute output {0}}"/>
+                                    <StackPanel>
+                                        <Slider x:Name="Fader" Value="{Binding Level.Volume, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanAdjust}"
+                                                Foreground="{Binding Level.TintBrush}" AutomationProperties.Name="{Binding Device.Name, StringFormat='{}{0} output volume, percent'}"/>
+                                        <controls:LedMeter PeakL="{Binding Level.PeakL}" PeakR="{Binding Level.PeakR}" HoldL="{Binding Level.HoldL}" HoldR="{Binding Level.HoldR}"
+                                                           IsMuted="{Binding Level.Muted}" Height="9" Segments="36" Margin="6,0,7,1"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel Margin="0,4,0,0">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="TestClick" Padding="8,3" MinHeight="26"
+                                            AutomationProperties.Name="{Binding Device.Name, StringFormat=Test sound on {0}}"
+                                            ToolTip="Play a short chime here without changing the default device">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Data="M2,1 L14,8 L2,15 Z" Fill="{DynamicResource Text2Brush}" Width="10" Height="11" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                            <TextBlock Text="Test" Style="{StaticResource SecondaryText}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="Choose" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="DefaultClick" Padding="8,3" MinHeight="26"
+                                            ToolTip="Make this the Windows default for playback and calls"
+                                            AutomationProperties.Name="{Binding Device.Name, StringFormat=Use {0} for playback and calls}">
+                                        <TextBlock Text="Set default" Style="{StaticResource SecondaryText}"/>
+                                    </Button>
+                                    <TextBlock x:Name="DefaultTag" DockPanel.Dock="Right" Visibility="Collapsed" Margin="7,0,12,0" Text="✓  Default"
+                                               Foreground="{DynamicResource AccentBrush}" FontSize="{DynamicResource SmallSize}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse x:Name="Dot" Width="7" Height="7" Margin="2,0,7,0" Fill="{DynamicResource Text3Brush}"/>
+                                        <TextBlock x:Name="Signal" Text="Standby" Style="{StaticResource TertiaryText}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Device.IsDefault}" Value="True">
+                            <Setter TargetName="Choose" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="DefaultTag" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Level.IsPlaying}" Value="True">
+                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource SignalLowBrush}"/>
+                            <Setter TargetName="Signal" Property="Text" Value="Signal"/>
+                            <Setter TargetName="Signal" Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Level.Muted}" Value="True">
+                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                            <Setter TargetName="Signal" Property="Text" Value="Muted"/>
+                            <Setter TargetName="Signal" Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                            <Setter TargetName="Volume" Property="TextDecorations" Value="Strikethrough"/>
+                            <Setter TargetName="Fader" Property="Foreground" Value="{DynamicResource Text3Brush}"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding CanAdjust}" Value="False">
+                            <Setter TargetName="Volume" Property="Text" Value="—"/>
+                            <Setter TargetName="Signal" Property="Text" Value="Read only"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

@@ -10,6 +10,7 @@ internal static partial class UiTest
     private static void CheckMixes(Action<bool, string> assert)
     {
         CheckFadeAndRules(assert);
+        CheckHistory(assert);
         var settings = new Preferences();
         settings.For("player").Volume = 49;
         var engine = new MixEngine(settings);
@@ -116,6 +117,9 @@ internal static partial class UiTest
             window.MasterSlider.Value == master && window.DeviceSelector.SelectedItem == device, "Applying a mix leaves master volume and output alone");
         Click(window.UndoMixButton);
         assert(!window.UndoMixButton.IsEnabled && before.Apps.SequenceEqual(SavedMix.Capture("Now", window.Rows).Apps), "Undo returns every app to its previous state");
+        Click(window.RedoMixButton);
+        assert(window.UndoMixButton.IsEnabled && !window.RedoMixButton.IsEnabled && player.Volume == 78, "Redo reapplies the mix from the toolbar");
+        Click(window.UndoMixButton);
         var fade = Open(settings.Mixes[1]);
         Click(fade.Fade);
         var deadline = Environment.TickCount64 + 3000;
@@ -182,6 +186,7 @@ internal static partial class UiTest
         demo.Show(); Pump();
         assert(demo.DemoFlag.IsVisible && !demo.Remember.IsVisible && demo.Rows.Count == 6 && demo.MixButtons.Children.Count == 2, "Demo loads six sample channels, two mixes and a visible no-audio notice");
         Capture(demo, output, "demo-mixer.png");
+        CheckOutputView(demo, output, assert);
         Click(demo.AllToMax);
         assert(demo.Rows.All(r => r.Volume == 100) && window.Rows.Any(r => r.Volume != 100), "Demo faders are isolated from the owner");
         Click(demo.UndoMixButton);

@@ -41,6 +41,8 @@ internal static partial class UiTest
         window.MiniStars.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         Pump();
         assert(window.MiniList.Items.Count == 3 && window.FavoritesOnly.IsChecked == true, "Mini and full mixer share the favorites filter");
+        SelectRadio(window.MiniRecent);
+        assert(window.FilterRecent.IsChecked == true && window.MiniList.Items.Count == window.Rows.Count(r => r.IsRecent), "Mini shares the Recent filter");
         window.MiniAll.IsChecked = true;
         window.MiniAll.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
         Pump();

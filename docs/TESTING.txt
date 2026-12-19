@@ -29,6 +29,12 @@ AppVolumeController.exe. Keep the extracted files together. The portable
 version uses the same preferences location as the installed app.
 
 TRY THESE THINGS
+- In Demo, press Ctrl+O. Change the second output, then choose Test. The
+  master stays unchanged. Set default should now show that output's level.
+- Press Ctrl+F for app search. Compare Playing and Recent. In the live
+  mixer a brief signal stays in Recent for 60 seconds while connected.
+- In Demo, apply two mixes. Undo twice with Ctrl+Z and redo with Ctrl+Y.
+  Check that a later manual fader adjustment survives the next undo.
 - Press Ctrl+M in Demo. Check the shared master and app levels. Pin, unpin,
   resize, and return with Ctrl+M. Check your old layout and window size.
 - Choose Music and Fade 0.6 s. Verify gradual changes, then press Ctrl+Z.

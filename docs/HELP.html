@@ -48,7 +48,8 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <strong>In this guide</strong>
 <ul>
 <li><a href="#start">Get started</a></li>
-<li><a href="#views">List &amp; Console views</a></li>
+<li><a href="#views">Mixer views</a></li>
+<li><a href="#outputs">Outputs and recent audio</a></li>
 <li><a href="#mini">Mini mixer &amp; global shortcut</a></li>
 <li><a href="#mixes">Demo, mixes &amp; Undo</a></li>
 <li><a href="#controls">Volume &amp; meters</a></li>
@@ -76,19 +77,27 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 </section>
 
 <section id="views">
-<h2>List &amp; Studio Console views</h2>
-<p>Use the <strong>List | Console</strong> toggle in the title bar (or in <strong>Appearance</strong>) to switch layouts anytime:</p>
+<h2>Mixer views</h2>
+<p>Choose <strong>List</strong>, <strong>Console</strong> or <strong>Outputs</strong> in the title bar or in <strong>Appearance</strong>.</p>
 <ul>
 <li><strong>List</strong> places stereo level meters under each app's volume slider. The fader moves below the app name at larger text sizes.</li>
 <li><strong>Console</strong> gives each app a vertical fader with stereo meters. Scroll the channels to reach more apps.</li>
-<li><strong>Master output</strong> works in both views. Drag the dial vertically, use the mouse wheel or choose a volume preset.</li>
+<li><strong>Master output</strong> works in all three views. Drag the dial vertically, use the mouse wheel or choose a volume preset.</li>
 <li><strong>Output history</strong> shows the last eight seconds of left peaks above the center line and right peaks below. The number shows the highest peak over the last half second in dBFS. Switching devices clears the display. Only peak measurements are held in memory. The app does not record audio.</li>
 </ul>
 </section>
 
+<section id="outputs">
+<h2>Check a headset or speaker</h2>
+<p>Press <kbd>Ctrl</kbd>+<kbd>O</kbd> to see playback devices. Each fader and mute control affects just that device. The master dial follows the default. Check the volume before using <strong>Test</strong> to play a short chime. <strong>Set default</strong> switches Windows playback and calls.</p>
+<p>Names under a device show connected apps. The meters show activity. If Windows withholds all app lists at launch in List view, the mixer temporarily shows Outputs with meter readings. Press <kbd>F5</kbd> to rescan or use <strong>Windows mixer</strong> for system controls.</p>
+<h3>Which app made that sound?</h3>
+<p>Choose <strong>Recent</strong> or the clock in Mini. Connected apps stay visible for 60 seconds after the last signal. List shows the elapsed time. The timestamp stays in memory only. Choose <strong>All</strong> to clear the filter.</p>
+</section>
+
 <section id="mini">
 <h2>Keep the mixer within reach</h2>
-<p>Choose <strong>Mini</strong> or press <kbd>Ctrl</kbd>+<kbd>M</kbd>. Drag the title bar to move it, resize from the edge and use the pin to keep the mixer above a game or call. The star shows favorites. <strong>Mixes</strong> lets you review and save mixes. The curved arrow undoes the last group change.</p>
+<p>Choose <strong>Mini</strong> or press <kbd>Ctrl</kbd>+<kbd>M</kbd>. Drag the title bar to move it, resize from the edge and use the pin to keep the mixer above a game or call. The star shows favorites. <strong>Mixes</strong> lets you review and save mixes. The curved arrows undo and redo mix and group changes.</p>
 <p>Mini shares your current levels and clears the search field. Return with the expand icon, <kbd>Esc</kbd> or <kbd>Ctrl</kbd>+<kbd>M</kbd>. Use <kbd>Ctrl</kbd>+<kbd>F</kbd> to return to search.</p>
 <p>The optional <strong>Global shortcut</strong> in the live Mini window can show or minimize it from another application. Choose a combination or select <strong>Off</strong> to release it. If a combination is taken, the previous shortcut stays active. Shortcuts only work while the app is running. Demo does not register global shortcuts.</p>
 </section>
@@ -106,7 +115,7 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <p>Open a saved mix, pick an app under <strong>Auto-apply</strong> and select <strong>Save rule</strong>. It starts off. Choose <strong>Off</strong> and save to disable a rule. A rule fades to that mix when the selected app connects a new playback session. It can change levels and unmute apps.</p>
 <p>Only the first matching rule runs per scan. Extra tabs, startup, changes of output and recovery from an incomplete scan do not trigger a switch. An app must be absent for two scans before reconnection can trigger another change. Closing the triggering app keeps the new levels in place.</p>
 <p>For a call, open <strong>⋯</strong> on the call app and choose <strong>Mute others</strong>. Every other connected app is muted, including hidden apps. The call app keeps its current settings.</p>
-<p><strong>Undo</strong> reverses the last applied mix, Mute others, Unmute all or Set all to 100%. Each session still available gets its own previous levels back, preserving later edits. One step is kept until the next group change or until you close the mixer.</p>
+<p><strong>Undo</strong> reverses the last applied mix, Mute others, Unmute all or Set all to 100%. Each session still available gets its own previous levels back, preserving later edits. Use <strong>Redo</strong> to step forward again. Up to 12 changes are kept until you close the mixer. Applying a new group change clears Redo. Device settings stay separate.</p>
 <p>Saved mixes work with <strong>Remember my volume changes</strong> off. Turning it on also restores the latest applied settings when apps reconnect.</p>
 </section>
 
@@ -118,7 +127,7 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <li><strong>Quick-set presets (25 / 50 / 75 / 100%):</strong> click the <strong>⋯</strong> button on any app row or channel strip, right-click the row, or press <kbd>Shift</kbd>+<kbd>F10</kbd> to open the Quick set flyout. You can also press keys <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd>, or <kbd>4</kbd> while an app row is focused.</li>
 <li><strong>Mute:</strong> toggles mute with a red icon wash and strikethrough percentage. Clearing mute restores sound.</li>
 <li><strong>Favorite (★):</strong> pins an app to the top of the list. Sorting waits until keyboard focus leaves the app list so your current control never jumps away.</li>
-<li><strong>Filters &amp; Search:</strong> use the <strong>All · Favorites · Playing</strong> segmented control to filter active apps, or press <kbd>Ctrl</kbd>+<kbd>F</kbd> to search by name (<kbd>Esc</kbd> clears search).</li>
+<li><strong>Filters &amp; Search:</strong> use the <strong>All · Favorites · Playing · Recent</strong> segmented control to filter active apps, or press <kbd>Ctrl</kbd>+<kbd>F</kbd> to search by name (<kbd>Esc</kbd> clears search).</li>
 <li><strong>Master output &amp; devices:</strong> controls your Windows default multimedia playback device. Switch the Windows default output from the dropdown or the <strong>Output devices</strong> list, and use <strong>Test sound</strong> or <strong>Left / Right</strong> to verify playback and stereo channels.</li>
 <li><strong>Remember my volume changes:</strong> toggle switch in the footer. When enabled, restores volume and mute levels you set here whenever apps create new audio sessions. It is off by default and does not overwrite already connected sessions when turned on.</li>
 </ul>
@@ -157,6 +166,8 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Switch between Mini and the full mixer.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save a new mix.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd></td><td>Review the corresponding saved mix.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open playback device controls.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Redo a mix or group change outside search.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo the last mix or group change. Inside search, undo typing.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Focus app search.</td></tr>
 <tr><td><kbd>Esc</kbd></td><td>Close the Quick set flyout, clear focused search text, or cancel Appearance.</td></tr>

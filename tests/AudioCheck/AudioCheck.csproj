@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>../../src/AppVolumeController/Assets/speaker.ico</ApplicationIcon>
+  </PropertyGroup>
+  <!-- Exercise the published mixer itself. Keep diagnostic files out of the release. -->
+  <ItemGroup>
+    <Compile Include="../AppVolumeController.Checks/SelfTest.cs" Link="SelfTest.cs" />
+    <Reference Include="AppVolumeController" HintPath="$(MixerDir)\AppVolumeController.dll" />
+    <Reference Include="NAudio.Core" HintPath="$(MixerDir)\NAudio.Core.dll" />
+    <Reference Include="NAudio.Wasapi" HintPath="$(MixerDir)\NAudio.Wasapi.dll" />
+  </ItemGroup>
+</Project>

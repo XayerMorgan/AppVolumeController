@@ -33,11 +33,35 @@ Use `Demo.cmd` after building, or launch the executable with `--demo`. This mode
 
 The Mini mixer reuses the same window, history control, session collection and audio service. Its optional global shortcut is scoped to the window lifetime. The smoke test clears shortcuts and saved rules in memory before opening the live window.
 
-Mix changes capture per-session state before applying. A timed fade pauses rescans while it holds session handles. Every step compares actual levels to the last write and yields to outside adjustments. Only completed changes enter Undo. Rules compare successful scans with the same endpoint. Incomplete scans invalidate the baseline.
+Mix changes capture per-session state before applying. A timed fade pauses rescans while it holds session handles. Every step compares actual levels to the last write and yields to outside adjustments. Only completed changes enter the 12-step history. Undo and Redo store session IDs and values. Reversing an action records only fields successfully restored. Rules compare successful scans with the same endpoint. Incomplete scans invalidate the baseline.
 
 Local `--ui-test` checks use sample rows and never create an audio service or write user preferences. `--self-test` checks its own silent audio session, restores its level and mute state, then verifies Windows session discovery. It leaves system device selection unchanged. A restricted process may be able to change its own session even when Windows does not return a session list. In that case the test reports the discovery failure. `--smoke-test` reads real sessions with remembered-volume restoration disabled. `--logic-test` covers palettes and preference persistence without UI focus or audio hardware; this is the check used on hosted Windows CI.
 
 Direct diagnostic arguments write results beside the executable, so run them from a writable development folder. `Build.ps1 -Verify` automatically uses an isolated folder and keeps all logs/screenshots out of release packages.
+
+## Unattended live app volume check
+
+Build the mixer first, then run `./scripts/Build-AudioCheck.ps1`. Rebuild the check after each mixer build. The script verifies that the mixer and NAudio DLLs match the current published files. The checker stays in `artifacts/AudioCheck` and is excluded from release packages.
+
+Open `artifacts/AudioCheck/AudioCheck.exe` from your signed-in Windows desktop. The result appears briefly and the window closes on its own. For an unattended run, use the same executable with `--quiet`. In Windows Task Scheduler choose **Run only when user is logged on**, use your normal account and leave elevated privileges off. No background service, scheduled task or change to Windows permissions is installed by this project.
+
+The check starts a separate process that plays silence. It uses the published mixer's audio service to locate that process by ID and change its volume and mute state. A fresh scan verifies both changes, then another scan verifies restoration. The original Core Audio self-test runs next. No other app is selected for adjustment. No system volume, default output, saved mix or user preference is changed. The checker does not record sound or log the names of other apps.
+
+For a script that needs the exit code, run this from the repository root in a desktop PowerShell session.
+
+```powershell
+$check = Start-Process -FilePath '.\artifacts\AudioCheck\AudioCheck.exe' -ArgumentList '--quiet' -WindowStyle Hidden -Wait -PassThru
+Get-Content -LiteralPath '.\artifacts\AudioCheck\AudioCheck.log'
+exit $check.ExitCode
+```
+
+| Exit | Result | Meaning |
+| --- | --- | --- |
+| 0 | PASS | Cross-process control, restoration and the mixer self-test passed. |
+| 1 | FAIL | A check failed or could not start. Check the default output and stop any duplicate check. |
+| 2 | BLOCKED | Outputs were present but Windows provided no usable app lists. Retry from the ordinary desktop session. |
+
+Use the timestamp and mixer version in `AudioCheck.log` beside the executable. The second stage writes `self-test.log` only when it runs. In a restricted build process, changing its own session can succeed even when Windows denies access to app lists on every output. Treat that result as unverified. Keep hardware tests separate from hosted CI.
 
 ## Project layout
 
@@ -45,6 +69,7 @@ Direct diagnostic arguments write results beside the executable, so run them fro
 | --- | --- |
 | `src/AppVolumeController/` | WPF windows, models, services, icon assets, and project file |
 | `tests/AppVolumeController.Checks/` | Diagnostic checks linked into the app |
+| `tests/AudioCheck/` | Standalone desktop verification of live app volume and mute |
 | `scripts/` | Build, installer verification, and icon generation |
 | `installer/` | Inno Setup definition |
 | `docs/` | Online/offline help, development guide, and sample screenshots |
@@ -65,8 +90,12 @@ Direct diagnostic arguments write results beside the executable, so run them fro
 
 Binaries are not committed to Git. Releases are currently unsigned; disclose this in the download instructions. Never disable platform security protections or distribute a signing key in the repository.
 
+## Device and activity checks
+
+`MainWindow.Outputs.cs` reconciles cards by endpoint ID. The default channel shares the master controls. Other devices are addressed by ID. Per-device polling runs only when Outputs is visible. `AppRow.TrackSignal` uses monotonic time and raw peaks to expire recent activity independently of meter animation. `OutputChecks.cs` exercises the history engine and simulated device controls. A successful demo run does not verify Windows session enumeration.
+
 ## UI and documentation changes
 
 Use semantic brushes in `ThemeService` and `App.xaml`. Preserve keyboard commands, screen-reader labels, and text cues. Verify minimum window widths at 200% text. Keep `docs/HELP.html` fully offline, without external scripts/fonts/tracking; it is copied beside the EXE during both build and publish.
 
-After UI changes, regenerate sample renders with the UI checks and copy `mixer-refined-dark.png`, `mixer-studio-console.png`, `mixer-refined-light.png`, and `appearance-v2.png` from the sample UI output into `docs/images`. Never use the real-device smoke screenshot for public documentation. `scripts/Generate-Icon.ps1` regenerates the app ICO, matching favicon, and PNG.
+After UI changes, regenerate sample renders with the UI checks and copy `mixer-refined-dark.png`, `mixer-studio-console.png`, `mixer-refined-light.png`, `outputs.png`, `mini-mixer.png`, `mix-review.png`, and `appearance-v2.png` from the sample UI output into `docs/images`. Never use the real-device smoke screenshot for public documentation. `scripts/Generate-Icon.ps1` regenerates the app ICO, matching favicon, and PNG.

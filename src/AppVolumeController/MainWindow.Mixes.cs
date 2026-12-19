@@ -195,14 +195,28 @@ public partial class MainWindow
     {
         if (fadeTimer.IsEnabled) AdvanceFade(true);
         if (!mixes.CanUndo) return;
-        int restored = mixes.Undo(GetMixTargets());
-        CompleteMixChange(restored, $"Undo {mixes.Caption}");
+        var caption = mixes.Caption;
+        CompleteMixChange(mixes.Undo(GetMixTargets()), $"Undo {caption}");
+    }
+
+    private void RedoMixClick(object sender, RoutedEventArgs e) => RedoMix();
+
+    private void RedoMix()
+    {
+        if (fadeTimer.IsEnabled) AdvanceFade(true);
+        if (!mixes.CanRedo) return;
+        var caption = mixes.RedoCaption;
+        CompleteMixChange(mixes.Redo(GetMixTargets()), $"Redo {caption}");
     }
 
     private void CompleteMixChange(int changed, string caption)
     {
         UndoMixButton.IsEnabled = mixes.CanUndo;
-        UndoMixButton.ToolTip = mixes.CanUndo ? $"Undo {mixes.Caption} (Ctrl+Z)" : "Undo the last mix or all-app change";
+        RedoMixButton.IsEnabled = mixes.CanRedo;
+        UndoMixButton.ToolTip = mixes.CanUndo ? $"Undo {mixes.Caption} (Ctrl+Z) · {mixes.UndoCount} available" : "Undo a mix change (Ctrl+Z)";
+        RedoMixButton.ToolTip = mixes.CanRedo ? $"Redo {mixes.RedoCaption} (Ctrl+Y) · {mixes.RedoCount} available" : "Redo a mix change (Ctrl+Y)";
+        System.Windows.Automation.AutomationProperties.SetName(UndoMixButton, $"Undo {mixes.Caption}");
+        System.Windows.Automation.AutomationProperties.SetName(RedoMixButton, $"Redo {mixes.RedoCaption}");
         if (!preview)
         {
             saveTimer.Stop();

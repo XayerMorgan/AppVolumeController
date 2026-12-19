@@ -12,7 +12,7 @@ public sealed class AppearancePreference
         "Teal", "Blue", "Ice", "Violet", "Magenta", "Crimson", "Orange", "Amber", "Lime", "Emerald"
     };
 
-    public static readonly string[] ValidViews = { "List", "Console" };
+    public static readonly string[] ValidViews = { "List", "Console", "Outputs" };
     public static readonly string[] ValidBackdrops = { "Mica", "Solid" };
 
     public string Theme { get; set; } = "System";

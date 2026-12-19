@@ -72,6 +72,27 @@ public sealed class AppRow : INotifyPropertyChanged
     public double HoldL => holdL;
     public double HoldR => holdR;
 
+    private long? lastSignal;
+    private int secondsAgo = -1;
+    public bool IsRecent => secondsAgo >= 0;
+
+    // Use raw peaks, not the visual meter's release tail. Keep only a timestamp for this row.
+    internal bool TrackSignal(float left, float right, long now)
+    {
+        if (!muted && volume > 0 && Math.Max(left, right) > 0.001f) lastSignal = now;
+        if (lastSignal is not long last) return false;
+        long elapsed = Math.Max(0, now - last);
+        int next = elapsed < 60_000 ? (int)(elapsed / 1000) : -1;
+        if (next == secondsAgo) return false;
+        bool wasRecent = IsRecent;
+        secondsAgo = next;
+        if (!IsRecent) lastSignal = null;
+        if (!muted && !IsPlaying) Notify(nameof(StatusLine));
+        if (wasRecent == IsRecent) return false;
+        Notify(nameof(IsRecent));
+        return true;
+    }
+
     public bool IsPlaying => !muted && (peak >= 3 || Math.Max(peakL, peakR) > 0.04);
 
     public string ActivityText => muted ? "Muted" : IsPlaying ? "Playing" : "";
@@ -82,6 +103,11 @@ public sealed class AppRow : INotifyPropertyChanged
         {
             if (muted) return "Muted";
             if (IsPlaying) return string.IsNullOrWhiteSpace(detail) ? "Playing" : $"Playing · {detail}";
+            if (IsRecent)
+            {
+                string when = secondsAgo == 0 ? "Just now" : $"{secondsAgo}s ago";
+                return string.IsNullOrWhiteSpace(detail) ? when : $"{when} \u00b7 {detail}";
+            }
             return string.IsNullOrWhiteSpace(detail) ? "1 session" : detail;
         }
     }

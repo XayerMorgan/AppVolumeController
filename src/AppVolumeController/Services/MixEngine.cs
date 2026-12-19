@@ -10,11 +10,24 @@ internal sealed record MixTarget(string Key, string Id, Func<ChannelState> Read,
 internal sealed class MixEngine(Preferences preferences)
 {
     private sealed record Step(string Key, string Id, ChannelState Before, ChannelState After);
-    private readonly List<Step> steps = [];
-    private readonly Dictionary<string, MixEdit> oldPreferences = new(StringComparer.OrdinalIgnoreCase);
+    internal const int HistoryLimit = 12;
+    private sealed class Entry(string caption, List<Step> steps)
+    {
+        public string Caption { get; } = caption;
+        public List<Step> Steps { get; } = steps;
+        public Dictionary<string, MixEdit> RestoreSettings { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> KeepVolume { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> KeepMute { get; } = new(StringComparer.OrdinalIgnoreCase);
+    }
 
-    public bool CanUndo => steps.Count != 0;
-    public string Caption { get; private set; } = "";
+    private readonly List<Entry> undo = [];
+    private readonly List<Entry> redo = [];
+    public int UndoCount => undo.Count;
+    public int RedoCount => redo.Count;
+    public bool CanUndo => UndoCount != 0;
+    public bool CanRedo => RedoCount != 0;
+    public string Caption => undo.LastOrDefault()?.Caption ?? "";
+    public string RedoCaption => redo.LastOrDefault()?.Caption ?? "";
     public int Missed { get; private set; }
 
     private static bool SameGain(float a, float b) => Math.Abs(a - b) < 0.00001f;
@@ -117,62 +130,71 @@ internal sealed class MixEngine(Preferences preferences)
         var changes = pending.Select(p => p.Step).ToList();
         pending.Clear();
         if (changes.Count == 0) return 0;
-        steps.Clear();
-        steps.AddRange(changes);
-        manuallyEditedGain.Clear();
-        manuallyEditedMute.Clear();
-        Caption = nextCaption;
-        oldPreferences.Clear();
-        foreach (var key in changes.Select(s => s.Key).Distinct(StringComparer.OrdinalIgnoreCase))
+        var entry = new Entry(nextCaption, changes);
+        foreach (var group in changes.GroupBy(s => s.Key, StringComparer.OrdinalIgnoreCase))
         {
+            var key = group.Key;
             var pref = preferences.For(key);
-            oldPreferences[key] = new(pref.Volume, pref.Muted);
-            pref.Volume = nextEdits[key].Volume ?? pref.Volume;
-            pref.Muted = nextEdits[key].Muted ?? pref.Muted;
+            entry.RestoreSettings[key] = new(pref.Volume, pref.Muted);
+            if (group.Any(s => !SameGain(s.Before.Gain, s.After.Gain))) pref.Volume = nextEdits[key].Volume ?? pref.Volume;
+            if (group.Any(s => s.Before.Muted != s.After.Muted)) pref.Muted = nextEdits[key].Muted ?? pref.Muted;
         }
-        return oldPreferences.Count;
+        undo.Add(entry);
+        if (undo.Count > HistoryLimit) undo.RemoveAt(0);
+        redo.Clear();
+        return entry.RestoreSettings.Count;
     }
 
-    public int Undo(IEnumerable<MixTarget> channels)
+    public int Undo(IEnumerable<MixTarget> channels) => Restore(undo, redo, channels);
+    public int Redo(IEnumerable<MixTarget> channels) => Restore(redo, undo, channels);
+
+    private int Restore(List<Entry> from, List<Entry> to, IEnumerable<MixTarget> channels)
     {
         Missed = 0;
+        if (from.Count == 0 || pending.Count > 0) return 0;
+        var entry = from[^1];
+        from.RemoveAt(from.Count - 1);
+        var inverse = new Entry(entry.Caption, []);
         var live = channels.ToLookup(c => (c.Key, c.Id));
-        var restored = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var step in steps)
+        foreach (var step in entry.Steps)
         {
             var target = live[(step.Key, step.Id)].FirstOrDefault();
             if (target == null) { Missed++; continue; }
             try
             {
                 var current = target.Read();
-                // Preserve manual changes made since the mix was applied.
-                bool gain = !manuallyEditedGain.Contains(step.Key) && !SameGain(step.Before.Gain, step.After.Gain) && SameGain(current.Gain, step.After.Gain);
-                bool mute = !manuallyEditedMute.Contains(step.Key) && step.Before.Muted != step.After.Muted && current.Muted == step.After.Muted;
+                bool gain = !entry.KeepVolume.Contains(step.Key) && !SameGain(step.Before.Gain, step.After.Gain) && SameGain(current.Gain, step.After.Gain);
+                bool mute = !entry.KeepMute.Contains(step.Key) && step.Before.Muted != step.After.Muted && current.Muted == step.After.Muted;
                 if (!gain && !mute) { Missed++; continue; }
                 var next = new ChannelState(gain ? step.Before.Gain : current.Gain, mute ? step.Before.Muted : current.Muted);
-                Write(target, current, next);
-                restored.Add(target.Key);
+                try { Write(target, current, next); }
+                catch
+                {
+                    Write(target, target.Read(), current);
+                    throw;
+                }
+                // Redo may only change fields and sessions that Undo actually restored.
+                inverse.Steps.Add(new(step.Key, step.Id, current, next));
             }
             catch { Missed++; }
         }
-        steps.Clear();
-        foreach (var (key, previous) in oldPreferences)
+        foreach (var group in inverse.Steps.GroupBy(step => step.Key, StringComparer.OrdinalIgnoreCase))
         {
+            string key = group.Key;
             var pref = preferences.For(key);
-            if (!manuallyEditedGain.Contains(key)) pref.Volume = previous.Volume;
-            if (!manuallyEditedMute.Contains(key)) pref.Muted = previous.Muted;
+            var previous = entry.RestoreSettings[key];
+            inverse.RestoreSettings[key] = new(pref.Volume, pref.Muted);
+            if (group.Any(s => !SameGain(s.Before.Gain, s.After.Gain))) pref.Volume = previous.Volume;
+            if (group.Any(s => s.Before.Muted != s.After.Muted)) pref.Muted = previous.Muted;
         }
-        oldPreferences.Clear();
-        manuallyEditedGain.Clear();
-        manuallyEditedMute.Clear();
-        return restored.Count;
+        if (inverse.Steps.Count > 0) to.Add(inverse);
+        return inverse.RestoreSettings.Count;
     }
-
-    private readonly HashSet<string> manuallyEditedGain = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> manuallyEditedMute = new(StringComparer.OrdinalIgnoreCase);
 
     public void MarkChanged(string key, bool volume)
     {
-        if (CanUndo) (volume ? manuallyEditedGain : manuallyEditedMute).Add(key);
+        // A later touch takes precedence over every earlier mix, even if the value matches.
+        foreach (var entry in undo) (volume ? entry.KeepVolume : entry.KeepMute).Add(key);
+        foreach (var entry in redo) (volume ? entry.KeepVolume : entry.KeepMute).Add(key);
     }
 }

@@ -7,7 +7,7 @@ using NAudio.Wave;
 
 namespace AppVolumeController.Services;
 
-public sealed record SessionInfo(string Id, string Key, string Name, string? Path, AudioSessionControl Control);
+public sealed record SessionInfo(string Id, string Key, string Name, string? Path, AudioSessionControl Control, string DeviceId);
 
 public sealed record OutputDeviceInfo(string Id, string Name, bool IsDefault)
 {
@@ -30,7 +30,56 @@ public enum TestSoundKind
 public sealed class AudioService : IDisposable
 {
     private readonly MMDeviceEnumerator enumerator = new();
-    private readonly List<MMDevice> devices = new();
+    private readonly Dictionary<string, MMDevice> devices = new(StringComparer.Ordinal);
+    private readonly HashSet<string> unavailableLists = new(StringComparer.Ordinal);
+    public int ReadableOutputs => OutputDevices.Count - unavailableLists.Count;
+
+    public string DescribeApps(string deviceId)
+    {
+        var names = Sessions.Where(s => s.DeviceId == deviceId).Select(s => s.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        if (unavailableLists.Contains(deviceId)) names.Add("App list unavailable");
+        return names.Count > 0 ? string.Join(" · ", names) : "No apps connected";
+    }
+
+    internal bool TryReadOutput(string deviceId, out ChannelState state)
+    {
+        state = default;
+        if (!devices.TryGetValue(deviceId, out var device)) return false;
+        try
+        {
+            var volume = device.AudioEndpointVolume;
+            state = new(volume.MasterVolumeLevelScalar, volume.Mute);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    internal bool TryChangeOutput(string deviceId, int? volume, bool? mute)
+    {
+        if (!devices.TryGetValue(deviceId, out var device)) return false;
+        try
+        {
+            if (mute.HasValue) device.AudioEndpointVolume.Mute = mute.Value;
+            else if (volume.HasValue) device.AudioEndpointVolume.MasterVolumeLevelScalar = Math.Clamp(volume.Value, 0, 100) / 100f;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    internal (float Left, float Right)? ReadOutputPeak(string deviceId)
+    {
+        if (!devices.TryGetValue(deviceId, out var device)) return null;
+        try
+        {
+            var meter = device.AudioMeterInformation;
+            if (meter.PeakValues.Count >= 2) return (meter.PeakValues[0], meter.PeakValues[1]);
+            float mono = meter.MasterPeakValue;
+            return (mono, mono);
+        }
+        catch { return null; }
+    }
+
     private readonly Dictionary<int, (string Key, string Name, string? Path)> processCache = new();
     // Each short test keeps a separate endpoint reference while device scans continue.
     private sealed class TestPlayback(MMDevice device, WasapiOut output) : IDisposable
@@ -90,15 +139,27 @@ public sealed class AudioService : IDisposable
         {
             foreach (var device in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
             {
-                devices.Add(device);
-                bool isDefault = defaultId != null && string.Equals(device.ID, defaultId, StringComparison.OrdinalIgnoreCase);
-                OutputDevices.Add(new OutputDeviceInfo(device.ID, device.FriendlyName, isDefault));
+                string id;
+                try
+                {
+                    id = device.ID;
+                    string name = device.FriendlyName;
+                    devices.Add(id, device);
+                    OutputDevices.Add(new(id, name, string.Equals(id, defaultId, StringComparison.OrdinalIgnoreCase)));
+                }
+                catch (Exception ex)
+                {
+                    device.Dispose();
+                    Error ??= ex.Message;
+                    continue;
+                }
 
                 try
                 {
                     var sessions = device.AudioSessionManager.Sessions;
                     if (sessions == null)
                     {
+                        unavailableLists.Add(id);
                         Error ??= "Windows did not return an audio session list.";
                         continue;
                     }
@@ -140,12 +201,17 @@ public sealed class AudioService : IDisposable
                             {
                                 name = FriendlyName(key, name);
                             }
-                            Sessions.Add(new(device.ID + "|" + session.GetSessionInstanceIdentifier, key, name, path, session));
+                            Sessions.Add(new(id + "|" + session.GetSessionInstanceIdentifier, key, name, path, session, id));
                         }
-                        catch { IncompleteScan = true; session.Dispose(); }
+                        catch (Exception e)
+                        {
+                            Error ??= e.Message;
+                            unavailableLists.Add(id);
+                            session.Dispose();
+                        }
                     }
                 }
-                catch (Exception e) { Error ??= e.Message; }
+                catch (Exception e) { unavailableLists.Add(id); Error ??= e.Message; }
             }
         }
         catch (Exception e) { Error ??= e.Message; }
@@ -226,7 +292,8 @@ public sealed class AudioService : IDisposable
         foreach (var s in Sessions) s.Control.Dispose();
         Sessions.Clear();
         OutputDevices.Clear();
-        foreach (var d in devices) d.Dispose();
+        foreach (var d in devices.Values) d.Dispose();
+        unavailableLists.Clear();
         devices.Clear();
         Master?.Dispose();
         Master = null;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-beta.4
+
+- Added Outputs (Ctrl+O) with a stereo meter, volume, mute, test chime and separate default action for each playback device. Demo includes six silent, simulated outputs.
+- Open Outputs temporarily when Windows cannot provide any app lists at launch in List view. Distinguish missing app access from a quiet device.
+- Added Recent in the main and Mini mixers. Connected apps stay in this filter for one minute after their last signal.
+- Expanded mix and group history to 12 steps with Undo and Redo. Later edits are preserved separately for volume and mute. Closed sessions are skipped.
+
 ## 1.2.0-beta.3
 
 - Added the resizable Mini mixer with a pin control, live stereo graph, per-app faders, filters and mix menu. Ctrl+M switches layouts.
