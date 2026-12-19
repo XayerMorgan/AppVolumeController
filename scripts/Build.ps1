@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$Installer, [switch]$Verify, [string]$InnoSetupPath)
+param([switch]$Installer, [switch]$Verify, [string]$InnoSetupPath, [switch]$NoPush)
 . (Join-Path $PSScriptRoot 'Build.Common.ps1')
 
 $project = Join-Path $RepositoryRoot 'src\AppVolumeController\AppVolumeController.csproj'
@@ -77,3 +77,9 @@ else { Write-Output "Ready to run: $(Join-Path $publish 'AppVolumeController.exe
 
 # Update the launcher only after the requested build steps succeeded.
 [IO.File]::WriteAllText((Join-Path $RepositoryRoot 'artifacts\latest.txt'), $version)
+
+# Publication is a local checkout preference. Never turn CI builds into commits.
+if (-not $NoPush -and -not $env:CI -and -not $env:GITHUB_ACTIONS -and
+    (Test-Path -LiteralPath (Join-Path $RepositoryRoot '.publish-build.local') -PathType Leaf)) {
+    & (Join-Path $PSScriptRoot 'Publish-Build.ps1')
+}

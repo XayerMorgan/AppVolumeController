@@ -12,3 +12,4 @@ releases/*
 *.p12
 *.key
 preferences.json
+/.publish-build.local

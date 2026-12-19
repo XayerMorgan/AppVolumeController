@@ -39,6 +39,20 @@ Local `--ui-test` checks use sample rows and never create an audio service or wr
 
 Direct diagnostic arguments write results beside the executable, so run them from a writable development folder. `Build.ps1 -Verify` automatically uses an isolated folder and keeps all logs/screenshots out of release packages.
 
+## Publish successful builds with command-line Git
+
+This checkout can publish changed builds automatically. To opt in, create an untracked `.publish-build.local` in the repository root with the exact fetch and push URL for your own repository.
+
+```json
+{"origin":"https://github.com/XayerMorgan/AppVolumeController.git"}
+```
+
+With that file present, a successful `Build.ps1` on `main` commits changes to the project source, tests, build files, artwork and guides, then pushes to `origin/main` and verifies the remote commit. Review changes in those paths before building. Generated packages and local logs stay out of Git. Unchanged builds skip the commit. CI and other checkouts have no automatic publishing by default.
+
+Use `.\Build.ps1 -NoPush` for a local-only build. Remove the local settings file to turn off automatic publishing. Command-line Git needs an existing noninteractive login and a writable checkout. The script leaves pre-staged changes alone. A different origin, an unexpected branch history or a failed Git command stops publication. After resolving a delivery error, run `.\scripts\Publish-Build.ps1` to retry the current build without recompiling.
+
+When a previously verified push was made from a read-only checkout, the optional local fields `publishedFrom` and `publishedTo` identify the exact old local and published commit IDs. If both match, the script fast-forwards Git metadata before comparing files. This requires a clean index and a verified ancestor relationship. Working files stay in place.
+
 ## Unattended live app volume check
 
 Build the mixer first, then run `./scripts/Build-AudioCheck.ps1`. Rebuild the check after each mixer build. The script verifies that the mixer and NAudio DLLs match the current published files. The checker stays in `artifacts/AudioCheck` and is excluded from release packages.
