@@ -22,7 +22,7 @@ Switch between **List**, **Console** and **Outputs** in the title bar or in **Ap
 
 - **List** places left and right level meters below each app's volume fader. The fader moves below the app name at larger text sizes.
 - **Console** places a vertical fader and stereo meters in each channel. Scroll the channel area to reach more apps.
-- **Master output** works in all three views. Drag the dial up or down, use the mouse wheel, adjust the slider or choose a percentage preset.
+- **Master output** works in all three views. Drag the dial up or down, use the mouse wheel (hold **Shift** for fine 1% precision), adjust the slider or choose a percentage preset.
 - **Output history** shows eight seconds of left peaks above the center line and right peaks below it. The number shows the highest peak over the last half second in dBFS. Changing the default output clears the history. The display uses peak measurements from Windows and does not record audio.
 
 ![App Volume Controller in Studio Console view](images/mixer-studio-console.png)
@@ -82,10 +82,10 @@ Open a saved mix, choose an app under **Auto-apply**, then select **Save rule**.
 
 - **Application faders:** each app has a 0–100% fader tinted to match its icon. Volume changes keep the current mute state.
 - **Live stereo LED meters:** 30 fps WASAPI left/right peak metering with instant attack, smooth dB-linear release, and 1.2 s peak-hold ticks. Silent channels rest in a dim standby state, and meter polling pauses automatically when minimized.
-- **Quick-set presets (`25% / 50% / 75% / 100%`):** click **⋯** on any row or channel strip, right-click the row, or press **Shift+F10** to open the Quick set flyout. You can also press keys **1–4** while an app row is focused.
+- **Quick-set presets & row keys:** click **⋯** on any row or channel strip, right-click the row, or press **Shift+F10** to open the Quick set flyout. While an app row is focused, press **0** for 0%, **1–4** for 25%–100%, **M** to toggle mute, or **F** to toggle favorite.
 - **Mute:** toggles mute with a red icon wash and strikethrough percentage. Clearing mute restores sound.
 - **Favorite (★):** pins an app to the top of the list. Sorting waits until focus leaves the app list so keyboard navigation stays stable.
-- **Filters & Search:** use the **All · Favorites · Playing · Recent** segmented filter, or press **Ctrl+F** to search by name (**Esc** clears search).
+- **Filters & Search:** use the **All · Favorites · Playing · Recent** segmented filter, or press **Ctrl+F** to search by app name or executable name (**Esc** clears search).
 - **Master output & devices:** controls your current Windows default multimedia playback device. Use the **Output device** selector or the **Output devices** list to switch the Windows default output (multimedia, console, and communications), and use **Test sound** or **Left / Right** to verify playback and stereo channels.
 - **Remember my volume changes:** toggle switch in the footer (off by default). When enabled, previously changed volume/mute settings are restored whenever apps create new sessions.
 
@@ -115,9 +115,12 @@ All controls expose solid 2 px focus rings, application-specific screen-reader l
 | Arrow keys | Adjust a focused fader or master knob by 1%; select a radio option |
 | Page Up / Page Down | Adjust a focused fader or master knob by 10% |
 | Home / End | Set a focused fader or master knob to 0% / 100% |
-| 1 / 2 / 3 / 4 | Apply 25% / 50% / 75% / 100% preset on a focused app row or strip |
+| 0 / 1 / 2 / 3 / 4 | Set a focused app row or strip to 0% / 25% / 50% / 75% / 100% |
+| M / F | Toggle mute or favorite on a focused app row or strip |
+| Shift + drag / wheel | Fine 1% precision adjustment on the master rotary dial |
 | Shift+F10 | Open the Quick set flyout on a focused app row or strip |
 | Space | Toggle a focused mute, favorite, or Remember switch |
+| Ctrl+L | Toggle between List and Console mixer views |
 | Ctrl+M | Toggle between the full and Mini mixers |
 | Ctrl+S | Save a new mix |
 | Ctrl+1, Ctrl+2, Ctrl+3 | Review the corresponding saved mix |
@@ -149,7 +152,7 @@ The same offline help is available as `HELP.html` beside the executable and thro
 
 ## Preferences, privacy, and backups
 
-Named mixes, automatic rules, the optional Mini shortcut, favorites, remembered volume/mute values, and appearance settings (theme, layout view, backdrop, accent, and text scale) are saved in `%LOCALAPPDATA%\AppVolumeController\preferences.json`. Close the app before backing it up, and avoid posting the full file publicly.
+Named mixes, automatic rules, the optional Mini shortcut, favorites, remembered volume/mute values, and appearance settings (theme, layout view, backdrop, accent, and text scale) are saved in `%LOCALAPPDATA%\AppVolumeController\preferences.json`. If the file is ever corrupted, a `.corrupt.bak` copy is preserved before resetting to safe defaults. Close the app before backing it up, and avoid posting the full file publicly.
 
 The app runs locally with no background service, startup task, telemetry, or automatic updater. Closing its window stops it completely.
 

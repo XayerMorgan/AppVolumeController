@@ -1072,6 +1072,16 @@ public partial class MainWindow : Window
             ViewOutputsRadio.Focus();
             e.Handled = true;
         }
+        else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.L)
+        {
+            if (miniMode) SetMini(false);
+            var target = !ShowOutputs && string.Equals(ThemeService.Current.View, "List", StringComparison.OrdinalIgnoreCase)
+                ? ViewConsoleRadio
+                : ViewListRadio;
+            ViewToggleClick(target, e);
+            target.Focus();
+            e.Handled = true;
+        }
         else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
         {
             if (miniMode) SetMini(false);

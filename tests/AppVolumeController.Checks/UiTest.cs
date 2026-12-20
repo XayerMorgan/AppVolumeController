@@ -27,6 +27,7 @@ internal static partial class UiTest
         {
             var guide = DesktopIntegration.ReadHelp();
             Assert(guide.Contains("Pin to taskbar"), "Offline help includes taskbar instructions");
+            Assert(guide.Contains("Ctrl</kbd>+<kbd>L") && guide.Contains("Shift"), "Offline help documents Ctrl+L view toggle and Shift fine knob control");
             if (DesktopIntegration.Standalone)
                 Assert(guide.Contains("THIRD-PARTY-NOTICES") && guide.Contains("NAudio-LICENSE"), "Standalone includes runtime and dependency notices");
             else
@@ -375,6 +376,12 @@ internal static partial class UiTest
         RenderHeadless(new KnobVisual { Value = 72, Minimum = 0, Maximum = 100 }, 160, 160);
         RenderHeadless(new DialBackdrop(), 300, 220);
         assert(true, "OutputHistory, LedMeter, KnobVisual, and DialBackdrop render headlessly without exceptions");
+
+        assert(AudioService.FriendlyName("msedge", "msedge") == "Microsoft Edge" &&
+               AudioService.FriendlyName("obs64", "obs64") == "OBS Studio" &&
+               AudioService.FriendlyName("ms-teams", "ms-teams") == "Microsoft Teams" &&
+               AudioService.FriendlyName("unknownapp", "CustomFallback") == "CustomFallback",
+               "FriendlyName resolves common apps cleanly when executable metadata is unavailable");
     }
 
     private static void CheckTestSounds(Action<bool, string> assert)

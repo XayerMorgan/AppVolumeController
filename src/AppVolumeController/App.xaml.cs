@@ -29,7 +29,21 @@ public partial class App : Application
    preferences.MiniShortcut="Off";
   }
   ThemeService.Initialize(preferences.Appearance);
-  DispatcherUnhandledException += (_, args) => { MessageBox.Show(args.Exception.Message, "App Volume Controller"); args.Handled = true; };
+  DispatcherUnhandledException += (_, args) =>
+  {
+   try
+   {
+    var dir = System.IO.Path.GetDirectoryName(Preferences.FilePath);
+    if (!string.IsNullOrEmpty(dir))
+    {
+     System.IO.Directory.CreateDirectory(dir);
+     System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "last-error.log"), $"[{DateTimeOffset.Now:O}]\r\n{args.Exception}\r\n");
+    }
+   }
+   catch { }
+   MessageBox.Show(args.Exception.Message, "App Volume Controller");
+   args.Handled = true;
+  };
   var window = new MainWindow(preferences, demo: e.Args.Contains("--demo"));window.Show();
   if(e.Args.Contains("--smoke-test"))
   {

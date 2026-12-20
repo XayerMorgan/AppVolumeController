@@ -5,6 +5,9 @@
 - Added a standalone Windows EXE with offline help and runtime notices. Both the app and installer now have fixed filenames in `releases`.
 - Matched the installed mixer's Windows taskbar identity to its shortcuts and separated the demo identity. Upgrades reuse the existing installation folder.
 - Removed the command-file launchers and moved release documentation and checksums into `releases/Info`.
+- Fixed the auto-apply mix badge glyph rendering, unified case-insensitive mix/session key handling, short-circuited no-op fade timers, and added `.corrupt.bak` preservation plus `MiniShortcut` validation in `Preferences.Load`.
+- Cached frozen brushes and pens in `OutputHistory`, `LedMeter`, `KnobVisual`, and `DialBackdrop` to eliminate per-frame allocations during 30 fps metering and dial dragging.
+- Added focused-row `M` (mute), `F` (favorite), `0` (0%) shortcuts, `Ctrl+L` List/Console view toggle, `Shift` fine 1% precision on the master dial, executable-key search matching, and friendly-name fallbacks for elevated/sandboxed apps.
 
 ## 1.2.0-beta.4
 

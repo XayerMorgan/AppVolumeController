@@ -82,7 +82,7 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <ul>
 <li><strong>List</strong> places stereo level meters under each app's volume slider. The fader moves below the app name at larger text sizes.</li>
 <li><strong>Console</strong> gives each app a vertical fader with stereo meters. Scroll the channels to reach more apps.</li>
-<li><strong>Master output</strong> works in all three views. Drag the dial vertically, use the mouse wheel or choose a volume preset.</li>
+<li><strong>Master output</strong> works in all three views. Drag the dial vertically, use the mouse wheel (hold <kbd>Shift</kbd> for fine 1% precision), or choose a volume preset.</li>
 <li><strong>Output history</strong> shows the last eight seconds of left peaks above the center line and right peaks below. The number shows the highest peak over the last half second in dBFS. Switching devices clears the display. Only peak measurements are held in memory. The app does not record audio.</li>
 </ul>
 </section>
@@ -124,10 +124,10 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <ul>
 <li><strong>Application faders:</strong> set an app's volume from 0% to 100%, tinted to match the app's icon. Changing volume keeps the current mute state.</li>
 <li><strong>Live stereo LED meters:</strong> read WASAPI left/right peak levels at 30 fps with instant attack, smooth dB-linear release, and 1.2-second peak-hold ticks. Silent channels rest in a dim standby state, and meter polling pauses automatically when the window is minimized.</li>
-<li><strong>Quick-set presets (25 / 50 / 75 / 100%):</strong> click the <strong>⋯</strong> button on any app row or channel strip, right-click the row, or press <kbd>Shift</kbd>+<kbd>F10</kbd> to open the Quick set flyout. You can also press keys <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd>, or <kbd>4</kbd> while an app row is focused.</li>
+<li><strong>Quick-set presets &amp; row keys:</strong> click the <strong>⋯</strong> button on any app row or channel strip, right-click the row, or press <kbd>Shift</kbd>+<kbd>F10</kbd> to open the Quick set flyout. While an app row is focused, press <kbd>0</kbd> for 0%, <kbd>1</kbd>–<kbd>4</kbd> for 25%–100%, <kbd>M</kbd> to toggle mute, or <kbd>F</kbd> to toggle favorite.</li>
 <li><strong>Mute:</strong> toggles mute with a red icon wash and strikethrough percentage. Clearing mute restores sound.</li>
 <li><strong>Favorite (★):</strong> pins an app to the top of the list. Sorting waits until keyboard focus leaves the app list so your current control never jumps away.</li>
-<li><strong>Filters &amp; Search:</strong> use the <strong>All · Favorites · Playing · Recent</strong> segmented control to filter active apps, or press <kbd>Ctrl</kbd>+<kbd>F</kbd> to search by name (<kbd>Esc</kbd> clears search).</li>
+<li><strong>Filters &amp; Search:</strong> use the <strong>All · Favorites · Playing · Recent</strong> segmented control to filter active apps, or press <kbd>Ctrl</kbd>+<kbd>F</kbd> to search by app name or executable name (<kbd>Esc</kbd> clears search).</li>
 <li><strong>Master output &amp; devices:</strong> controls your Windows default multimedia playback device. Switch the Windows default output from the dropdown or the <strong>Output devices</strong> list, and use <strong>Test sound</strong> or <strong>Left / Right</strong> to verify playback and stereo channels.</li>
 <li><strong>Remember my volume changes:</strong> toggle switch in the footer. When enabled, restores volume and mute levels you set here whenever apps create new audio sessions. It is off by default and does not overwrite already connected sessions when turned on.</li>
 </ul>
@@ -160,9 +160,12 @@ footer{border-top:1px solid var(--border);margin-top:3rem;padding-top:1rem;color
 <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Adjust a focused fader or master knob by 1%, or change a radio option.</td></tr>
 <tr><td><kbd>Page Up</kbd> / <kbd>Page Down</kbd></td><td>Adjust a focused fader or master knob by 10%.</td></tr>
 <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Set a focused fader or master knob to 0% / 100%.</td></tr>
-<tr><td><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd></td><td>Apply 25% / 50% / 75% / 100% preset to a focused app row or strip.</td></tr>
+<tr><td><kbd>0</kbd> / <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd></td><td>Set a focused app row or strip to 0% / 25% / 50% / 75% / 100%.</td></tr>
+<tr><td><kbd>M</kbd> / <kbd>F</kbd></td><td>Toggle mute or favorite on a focused app row or strip.</td></tr>
+<tr><td><kbd>Shift</kbd> + drag / wheel</td><td>Fine 1% precision adjustment on the master rotary dial.</td></tr>
 <tr><td><kbd>Shift</kbd>+<kbd>F10</kbd></td><td>Open the Quick set flyout on a focused app row or strip.</td></tr>
 <tr><td><kbd>Space</kbd></td><td>Toggle a focused mute, favorite, or Remember switch.</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>L</kbd></td><td>Switch between List and Console mixer views.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>M</kbd></td><td>Switch between Mini and the full mixer.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save a new mix.</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd></td><td>Review the corresponding saved mix.</td></tr>

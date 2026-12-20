@@ -121,7 +121,24 @@ public sealed class AudioService : IDisposable
             }
             catch { }
         }
-        return fallback;
+        return key.ToLowerInvariant() switch
+        {
+            "msedge" => "Microsoft Edge",
+            "chrome" => "Google Chrome",
+            "firefox" => "Mozilla Firefox",
+            "brave" => "Brave",
+            "opera" => "Opera",
+            "spotify" => "Spotify",
+            "obs64" or "obs32" => "OBS Studio",
+            "vlc" => "VLC media player",
+            "steam" => "Steam",
+            "teams" or "ms-teams" => "Microsoft Teams",
+            "slack" => "Slack",
+            "zoom" => "Zoom",
+            "applemusic" => "Apple Music",
+            "itunes" => "iTunes",
+            _ => fallback
+        };
     }
 
     public void Scan()
