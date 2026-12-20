@@ -45,6 +45,6 @@ internal static class SelfTest
    File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"self-test.log"),log);return 0;
   }
   catch(Exception e){log.Add("FAIL: "+e);File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"self-test.log"),log);return 1;}
-  finally {if(File.Exists(path))File.Delete(path);}
+  finally {if(File.Exists(path))File.Delete(path);if(File.Exists(path+".corrupt.bak"))File.Delete(path+".corrupt.bak");}
  }
 }

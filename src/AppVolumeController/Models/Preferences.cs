@@ -42,10 +42,25 @@ public sealed class Preferences
                 prefs.MiniShortcut = "Off";
             return prefs;
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        catch (JsonException)
+        {
+            TryBackupCorrupt(path ?? FilePath);
+            return new();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return new();
         }
+    }
+
+    private static void TryBackupCorrupt(string sourcePath)
+    {
+        try
+        {
+            if (File.Exists(sourcePath))
+                File.Copy(sourcePath, sourcePath + ".corrupt.bak", overwrite: true);
+        }
+        catch { }
     }
 
     public void Save(string? path = null)

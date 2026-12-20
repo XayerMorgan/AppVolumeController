@@ -50,6 +50,7 @@ public partial class MainWindow : Window
     private bool draggingKnob;
     private double knobDragStartY;
     private double knobDragStartValue;
+    private string cachedSearchQuery = "";
 
     public MainWindow(Preferences? preferences = null, bool preview = false, bool demo = false)
     {
@@ -276,14 +277,22 @@ public partial class MainWindow : Window
         Save();
     }
 
+    internal static bool MatchesSearch(AppRow row, string trimmedQuery)
+    {
+        if (string.IsNullOrEmpty(trimmedQuery)) return true;
+        if (row.Name.Contains(trimmedQuery, StringComparison.CurrentCultureIgnoreCase)) return true;
+        return !string.IsNullOrWhiteSpace(row.Key) &&
+               !row.Key.StartsWith("process-", StringComparison.OrdinalIgnoreCase) &&
+               row.Key.Contains(trimmedQuery, StringComparison.OrdinalIgnoreCase);
+    }
+
     private bool MatchesFilter(object value)
     {
         if (value is not AppRow row) return false;
         if (FavoritesOnly?.IsChecked == true && !row.Favorite) return false;
         if (FilterPlaying?.IsChecked == true && !row.IsPlaying) return false;
         if (FilterRecent?.IsChecked == true && !row.IsRecent) return false;
-        string query = SearchBox?.Text.Trim() ?? "";
-        return string.IsNullOrEmpty(query) || row.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase);
+        return MatchesSearch(row, cachedSearchQuery);
     }
 
     private void Refresh(bool announce = false, bool allowRule = true)
@@ -293,7 +302,7 @@ public partial class MainWindow : Window
         try
         {
             audio.Scan();
-            foreach (var group in audio.Sessions.GroupBy(s => s.Key))
+            foreach (var group in audio.Sessions.GroupBy(s => s.Key, StringComparer.OrdinalIgnoreCase))
             {
                 var first = group.First();
                 var pref = preferences.For(group.Key);
@@ -308,7 +317,7 @@ public partial class MainWindow : Window
                         }
                         catch { }
 
-                var row = Rows.FirstOrDefault(r => r.Key == group.Key);
+                var row = Rows.FirstOrDefault(r => string.Equals(r.Key, group.Key, StringComparison.OrdinalIgnoreCase));
                 if (row == null)
                 {
                     var (icon, rawTint) = IconService.GetIconAndTint(first.Path, group.Key);
@@ -335,7 +344,7 @@ public partial class MainWindow : Window
 
             if (ActivityFilter && !IsAppsListFocused())
                 playingChanged |= Rows.Any(row => MatchesFilter(row) != VisibleRows.Contains(row));
-            var keys = audio.Sessions.Select(s => s.Key).ToHashSet();
+            var keys = audio.Sessions.Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var row in Rows.Where(r => !keys.Contains(r.Key)).ToList())
             {
                 if (Keyboard.FocusedElement is FrameworkElement focused && focused.DataContext == row) { if (miniMode) MiniAll.Focus(); else SearchBox.Focus(); }
@@ -927,11 +936,21 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    internal static double ComputeKnobDragValue(double startValue, double deltaY, double min, double max, bool fine) =>
+        Math.Clamp(Math.Round(startValue + deltaY * (fine ? 0.2 : 0.6)), min, max);
+
+    internal static double ComputeKnobWheelValue(double current, double min, double max, int delta, bool fine)
+    {
+        double step = fine ? 1.0 : 2.0;
+        return Math.Clamp(current + (delta > 0 ? step : -step), min, max);
+    }
+
     private void KnobMouseMove(object sender, MouseEventArgs e)
     {
         if (!draggingKnob || sender is not Slider slider) return;
         double deltaY = knobDragStartY - e.GetPosition(this).Y;
-        slider.SetCurrentValue(Slider.ValueProperty, Math.Clamp(Math.Round(knobDragStartValue + deltaY * 0.6), slider.Minimum, slider.Maximum));
+        bool fine = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        slider.SetCurrentValue(Slider.ValueProperty, ComputeKnobDragValue(knobDragStartValue, deltaY, slider.Minimum, slider.Maximum, fine));
         e.Handled = true;
     }
 
@@ -946,7 +965,8 @@ public partial class MainWindow : Window
     private void KnobMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (sender is not Slider slider) return;
-        slider.SetCurrentValue(Slider.ValueProperty, Math.Clamp(slider.Value + (e.Delta > 0 ? 2 : -2), slider.Minimum, slider.Maximum));
+        bool fine = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+        slider.SetCurrentValue(Slider.ValueProperty, ComputeKnobWheelValue(slider.Value, slider.Minimum, slider.Maximum, e.Delta, fine));
         e.Handled = true;
     }
 
@@ -962,7 +982,14 @@ public partial class MainWindow : Window
 
     private void RefreshClick(object sender, RoutedEventArgs e) => Refresh(true);
     private void RememberClick(object sender, RoutedEventArgs e) { preferences.RememberVolumes = Remember.IsChecked == true; Save(); }
-    private void SearchChanged(object sender, TextChangedEventArgs e) { if (Empty == null) return; RefreshFilter(); }
+    private void SearchChanged(object sender, TextChangedEventArgs e)
+    {
+        if (Empty == null) return;
+        string next = SearchBox?.Text.Trim() ?? "";
+        if (next == cachedSearchQuery) return;
+        cachedSearchQuery = next;
+        RefreshFilter();
+    }
 
     private void FilterClick(object sender, RoutedEventArgs e)
     {

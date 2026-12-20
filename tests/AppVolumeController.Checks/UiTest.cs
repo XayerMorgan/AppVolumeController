@@ -316,6 +316,11 @@ internal static partial class UiTest
             assert(Preferences.Load(path).MiniShortcut == "Off", "Invalid global shortcut recovers to Off");
             File.WriteAllText(path, "{\"MiniShortcut\":null}");
             assert(Preferences.Load(path).MiniShortcut == "Off", "Null global shortcut recovers to Off");
+            File.WriteAllText(path, "{corrupt json");
+            var recovered = Preferences.Load(path);
+            string bakPath = path + ".corrupt.bak";
+            assert(!recovered.RememberVolumes && File.Exists(bakPath) && File.ReadAllText(bakPath) == "{corrupt json", "Corrupt preferences preserve a .corrupt.bak copy before returning defaults");
+            File.Delete(bakPath);
             // Torture test: 10,000-entry preference payload
             var huge = new Preferences();
             for (int i = 0; i < 10_000; i++) huge.Apps["app" + i] = new() { Volume = i % 101, Muted = i % 2 == 0 };
@@ -345,6 +350,31 @@ internal static partial class UiTest
             history.Push((i % 100) / 100f, ((i * 7) % 100) / 100f, 200L + i * OutputHistory.BucketMs);
         var latest = history.Read(0);
         assert(latest.L is >= 0f and <= 1f && latest.R is >= 0f and <= 1f, "OutputHistory remains bounded after 10,000 rapid pushes");
+
+        var bdo = new AppRow { Key = "blackdesert64", Name = "Black Desert Online" };
+        var transient = new AppRow { Key = "process-42", Name = "Background Audio" };
+        assert(MainWindow.MatchesSearch(bdo, "desert") && MainWindow.MatchesSearch(bdo, "BLACKDESERT64"), "Search matches both display name and executable key case-insensitively");
+        assert(!MainWindow.MatchesSearch(transient, "process-42") && MainWindow.MatchesSearch(transient, "background"), "Search ignores transient process-ID keys");
+
+        assert(MainWindow.ComputeKnobWheelValue(50, 0, 100, 120, false) == 52 && MainWindow.ComputeKnobWheelValue(50, 0, 100, 120, true) == 51, "Knob wheel supports 2% standard and 1% Shift fine steps");
+        assert(MainWindow.ComputeKnobDragValue(50, 10, 0, 100, false) == 56 && MainWindow.ComputeKnobDragValue(50, 10, 0, 100, true) == 52, "Knob drag supports standard and Shift fine precision");
+        assert(MainWindow.ComputeKnobDragValue(98, 50, 0, 100, false) == 100 && MainWindow.ComputeKnobWheelValue(0, 0, 100, -120, true) == 0, "Knob adjustments clamp safely within bounds");
+
+        // Headless off-screen control render sanity check (no Window.Show)
+        void RenderHeadless(FrameworkElement element, double w, double h)
+        {
+            element.Measure(new Size(w, h));
+            element.Arrange(new Rect(0, 0, w, h));
+            var visual = new DrawingVisual();
+            using var dc = visual.RenderOpen();
+            var method = typeof(UIElement).GetMethod("OnRender", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            method.Invoke(element, [dc]);
+        }
+        RenderHeadless(history, 320, 74);
+        RenderHeadless(new LedMeter { PeakL = 0.85, PeakR = 0.62, HoldL = 0.92, HoldR = 0.70 }, 240, 18);
+        RenderHeadless(new KnobVisual { Value = 72, Minimum = 0, Maximum = 100 }, 160, 160);
+        RenderHeadless(new DialBackdrop(), 300, 220);
+        assert(true, "OutputHistory, LedMeter, KnobVisual, and DialBackdrop render headlessly without exceptions");
     }
 
     private static void CheckTestSounds(Action<bool, string> assert)

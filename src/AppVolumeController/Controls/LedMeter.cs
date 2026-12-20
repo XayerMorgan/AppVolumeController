@@ -56,16 +56,33 @@ public sealed class LedMeter : FrameworkElement
     public bool Stereo { get => (bool)GetValue(StereoProperty); set => SetValue(StereoProperty, value); }
     public bool IsMuted { get => (bool)GetValue(IsMutedProperty); set => SetValue(IsMutedProperty, value); }
 
+    private bool resourcesReady;
+    private Brush unlitBrush = Brushes.DimGray;
+    private Brush lowBrush = Brushes.LimeGreen;
+    private Brush midBrush = Brushes.Gold;
+    private Brush hotBrush = Brushes.OrangeRed;
+    private Brush accentBrush = Brushes.Yellow;
+
     public LedMeter()
     {
         IsHitTestVisible = false;
         Focusable = false;
         SnapsToDevicePixels = true;
-        Loaded += (_, _) => ThemeService.Changed += OnThemeChanged;
+        Loaded += (_, _) => { ThemeService.Changed += OnThemeChanged; RefreshResources(); };
         Unloaded += (_, _) => ThemeService.Changed -= OnThemeChanged;
     }
 
-    private void OnThemeChanged() => InvalidateVisual();
+    private void RefreshResources()
+    {
+        unlitBrush = GetResourceBrush("MeterUnlitBrush", Brushes.DimGray);
+        lowBrush = GetResourceBrush("SignalLowBrush", Brushes.LimeGreen);
+        midBrush = GetResourceBrush("SignalMidBrush", Brushes.Gold);
+        hotBrush = GetResourceBrush("SignalHotBrush", Brushes.OrangeRed);
+        accentBrush = GetResourceBrush("AccentBrush", Brushes.Yellow);
+        resourcesReady = true;
+    }
+
+    private void OnThemeChanged() { RefreshResources(); InvalidateVisual(); }
 
     private static void OnMeterChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -92,12 +109,13 @@ public sealed class LedMeter : FrameworkElement
         double h = ActualHeight;
         if (w <= 1 || h <= 1) return;
 
+        if (!resourcesReady) RefreshResources();
         bool hc = ThemeService.UsesHighContrast;
-        var unlitBrush = GetResourceBrush("MeterUnlitBrush", Brushes.DimGray);
-        var lowBrush = IsMuted ? MutedLitBrush : GetResourceBrush("SignalLowBrush", Brushes.LimeGreen);
-        var midBrush = IsMuted ? MutedLitBrush : GetResourceBrush("SignalMidBrush", Brushes.Gold);
-        var hotBrush = IsMuted ? MutedLitBrush : GetResourceBrush("SignalHotBrush", Brushes.OrangeRed);
-        var holdBrush = hc ? GetResourceBrush("AccentBrush", Brushes.Yellow) : PeakTickBrush;
+        var unlit = unlitBrush;
+        var low = IsMuted ? MutedLitBrush : lowBrush;
+        var mid = IsMuted ? MutedLitBrush : midBrush;
+        var hot = IsMuted ? MutedLitBrush : hotBrush;
+        var holdBrush = hc ? accentBrush : PeakTickBrush;
 
         double extent = Orientation == Orientation.Horizontal ? w : h;
         int segs = Math.Clamp(Segments, 1, Math.Max(1, Math.Min(48, (int)((extent + 2) / 4))));
@@ -126,7 +144,7 @@ public sealed class LedMeter : FrameworkElement
                     Brush fill;
                     if (i < litCount)
                     {
-                        fill = ratio > 0.95 ? hotBrush : ratio > 0.80 ? midBrush : lowBrush;
+                        fill = ratio > 0.95 ? hot : ratio > 0.80 ? mid : low;
                     }
                     else if (i == holdIdx)
                     {
@@ -134,7 +152,7 @@ public sealed class LedMeter : FrameworkElement
                     }
                     else
                     {
-                        fill = unlitBrush;
+                        fill = unlit;
                     }
 
                     dc.DrawRoundedRectangle(fill, null, new Rect(x, y, segW, rowH), radius, radius);
@@ -164,7 +182,7 @@ public sealed class LedMeter : FrameworkElement
                     Brush fill;
                     if (i < litCount)
                     {
-                        fill = ratio > 0.95 ? hotBrush : ratio > 0.80 ? midBrush : lowBrush;
+                        fill = ratio > 0.95 ? hot : ratio > 0.80 ? mid : low;
                     }
                     else if (i == holdIdx)
                     {
@@ -172,7 +190,7 @@ public sealed class LedMeter : FrameworkElement
                     }
                     else
                     {
-                        fill = unlitBrush;
+                        fill = unlit;
                     }
 
                     dc.DrawRoundedRectangle(fill, null, new Rect(x, y, colW, segH), radius, radius);

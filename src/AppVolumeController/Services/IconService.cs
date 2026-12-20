@@ -12,6 +12,7 @@ namespace AppVolumeController.Services;
 /// </summary>
 public static class IconService
 {
+    private const int MaxCacheEntries = 256;
     private static readonly Dictionary<string, (ImageSource? Icon, Color? RawTint)> cache =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -45,6 +46,7 @@ public static class IconService
 
             BitmapSource? icon = TryLoadShellIcon(executablePath, 64) ?? TryLoadAssociatedIcon(executablePath);
             Color? rawTint = icon != null ? ExtractDominantTint(icon) : null;
+            if (cache.Count >= MaxCacheEntries) cache.Clear();
             cache[executablePath] = (icon, rawTint);
             return (icon, rawTint ?? GetFallbackTint(appKey));
         }
