@@ -38,10 +38,10 @@ public partial class MainWindow
             var content = new StackPanel { Orientation = Orientation.Horizontal };
             content.Children.Add(icon);
             content.Children.Add(label);
-            var trigger = saved.Apps.FirstOrDefault(a => a.Key == saved.TriggerKey);
+            var trigger = saved.Apps.FirstOrDefault(a => string.Equals(a.Key, saved.TriggerKey, StringComparison.OrdinalIgnoreCase));
             if (trigger != null)
             {
-                var badge = new TextBlock { Text = "\\uE895", FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                var badge = new TextBlock { Text = "\uE895", FontFamily = new FontFamily("Segoe MDL2 Assets"),
                     Margin = new Thickness(7, 0, 0, 0), FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
                 badge.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
                 content.Children.Add(badge);
@@ -93,7 +93,11 @@ public partial class MainWindow
             var edits = saved.Apps.ToDictionary(a => a.Key, a => new MixEdit(a.Volume, a.Muted), StringComparer.OrdinalIgnoreCase);
             if (operation == MixOperation.Fade)
             {
-                mixes.Prepare(saved.Name, GetMixTargets(), edits);
+                if (mixes.Prepare(saved.Name, GetMixTargets(), edits) == 0)
+                {
+                    CompleteMixChange(0, saved.Name);
+                    return true;
+                }
                 fadeStarted = Environment.TickCount64;
                 fadeCaption = saved.Name;
                 SetStatus($"Fading to {saved.Name}…");
@@ -113,8 +117,8 @@ public partial class MainWindow
         else if (index < 0) return false;
         else if (operation == MixOperation.Rule)
         {
-            if (saved.TriggerKey is string key && (!saved.Apps.Any(a => a.Key == key && SavedMix.CanTrigger(a)) ||
-                updated.Any(m => m.Name != saved.Name && string.Equals(m.TriggerKey, key, StringComparison.OrdinalIgnoreCase)))) return false;
+            if (saved.TriggerKey is string key && (!saved.Apps.Any(a => string.Equals(a.Key, key, StringComparison.OrdinalIgnoreCase) && SavedMix.CanTrigger(a)) ||
+                updated.Any(m => !m.Name.Equals(saved.Name, StringComparison.OrdinalIgnoreCase) && string.Equals(m.TriggerKey, key, StringComparison.OrdinalIgnoreCase)))) return false;
             updated[index] = saved;
         }
         else if (operation == MixOperation.Replace) updated[index] = saved;

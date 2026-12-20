@@ -49,24 +49,26 @@ internal sealed class MixEngine(Preferences preferences)
 
     private readonly List<Pending> pending = [];
     private string nextCaption = "";
-    private IReadOnlyDictionary<string, MixEdit> nextEdits = new Dictionary<string, MixEdit>();
+    private Dictionary<string, MixEdit> nextEdits = new(StringComparer.OrdinalIgnoreCase);
+    public bool HasPending => pending.Count != 0;
 
     public int Apply(string caption, IEnumerable<MixTarget> channels, IReadOnlyDictionary<string, MixEdit> edits)
     {
-        Prepare(caption, channels, edits);
+        if (Prepare(caption, channels, edits) == 0) return 0;
         return Advance(1);
     }
 
     // The window pauses device rescans only while these live references are needed.
-    public void Prepare(string caption, IEnumerable<MixTarget> channels, IReadOnlyDictionary<string, MixEdit> edits)
+    public int Prepare(string caption, IEnumerable<MixTarget> channels, IReadOnlyDictionary<string, MixEdit> edits)
     {
         if (pending.Count != 0) throw new InvalidOperationException("Finish the previous mix before starting another.");
         nextCaption = caption;
-        nextEdits = edits;
+        nextEdits = new Dictionary<string, MixEdit>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (k, v) in edits) nextEdits[k] = v;
         Missed = 0;
         foreach (var target in channels)
         {
-            if (!edits.TryGetValue(target.Key, out var edit)) continue;
+            if (!nextEdits.TryGetValue(target.Key, out var edit)) continue;
             try
             {
                 var before = target.Read();
@@ -77,6 +79,7 @@ internal sealed class MixEngine(Preferences preferences)
             }
             catch { Missed++; }
         }
+        return pending.Count;
     }
 
     private static ChannelState Interpolate(Step step, double progress)
@@ -155,10 +158,10 @@ internal sealed class MixEngine(Preferences preferences)
         var entry = from[^1];
         from.RemoveAt(from.Count - 1);
         var inverse = new Entry(entry.Caption, []);
-        var live = channels.ToLookup(c => (c.Key, c.Id));
+        var live = channels.ToLookup(c => (c.Key.ToLowerInvariant(), c.Id));
         foreach (var step in entry.Steps)
         {
-            var target = live[(step.Key, step.Id)].FirstOrDefault();
+            var target = live[(step.Key.ToLowerInvariant(), step.Id)].FirstOrDefault();
             if (target == null) { Missed++; continue; }
             try
             {

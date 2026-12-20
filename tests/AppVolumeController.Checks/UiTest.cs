@@ -31,7 +31,7 @@ internal static partial class UiTest
                 Assert(guide.Contains("THIRD-PARTY-NOTICES") && guide.Contains("NAudio-LICENSE"), "Standalone includes runtime and dependency notices");
             else
                 Assert(DesktopIntegration.HasMixerIdentity(), "The mixer process uses its stable Windows shortcut identity");
-            CheckPalettes(Assert); CheckPreferences(Assert); CheckTestSounds(Assert); CheckMixes(Assert);
+            CheckPalettes(Assert); CheckPreferences(Assert); CheckTestSounds(Assert); CheckMixes(Assert); CheckRowKeysAndHistory(Assert);
         }
         catch (Exception ex) { log.Add("FAIL: " + ex); result = 1; }
         File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "logic-test.log"), log);
@@ -312,8 +312,39 @@ internal static partial class UiTest
             File.WriteAllText(path, "{\"Appearance\":{\"Theme\":\"invalid\",\"Accent\":null,\"CustomAccent\":\"oops\",\"TextScale\":99,\"View\":\"nope\",\"Backdrop\":\"nope\"}}");
             loaded = Preferences.Load(path);
             assert(loaded.Appearance.Theme == "System" && loaded.Appearance.Accent == "Teal" && loaded.Appearance.CustomAccent == "#14B8A6" && loaded.Appearance.TextScale == 1 && loaded.Appearance.View == "List" && loaded.Appearance.Backdrop == "Mica", "Invalid appearance preferences recover to safe defaults");
+            File.WriteAllText(path, "{\"MiniShortcut\":\"Ctrl+Win+Invalid\"}");
+            assert(Preferences.Load(path).MiniShortcut == "Off", "Invalid global shortcut recovers to Off");
+            File.WriteAllText(path, "{\"MiniShortcut\":null}");
+            assert(Preferences.Load(path).MiniShortcut == "Off", "Null global shortcut recovers to Off");
+            // Torture test: 10,000-entry preference payload
+            var huge = new Preferences();
+            for (int i = 0; i < 10_000; i++) huge.Apps["app" + i] = new() { Volume = i % 101, Muted = i % 2 == 0 };
+            huge.Save(path);
+            var hugeLoaded = Preferences.Load(path);
+            assert(hugeLoaded.Apps.Count == 10_000 && hugeLoaded.For("APP9999").Volume == 9999 % 101, "10,000-app preferences round-trip cleanly");
         }
         finally { File.Delete(path); }
+    }
+
+    private static void CheckRowKeysAndHistory(Action<bool, string> assert)
+    {
+        var row = new AppRow { Key = "discord", Name = "Discord", Volume = 50, Muted = false, Favorite = false };
+        assert(MainWindow.TryApplyRowKey(row, Key.M, ModifierKeys.None) && row.Muted, "M toggles mute on focused app row");
+        assert(MainWindow.TryApplyRowKey(row, Key.M, ModifierKeys.None) && !row.Muted, "M unmutes focused app row");
+        assert(MainWindow.TryApplyRowKey(row, Key.F, ModifierKeys.None) && row.Favorite, "F toggles favorite on focused app row");
+        assert(MainWindow.TryApplyRowKey(row, Key.D0, ModifierKeys.None) && row.Volume == 0, "0 sets focused app volume to 0%");
+        assert(MainWindow.TryApplyRowKey(row, Key.D3, ModifierKeys.None) && row.Volume == 75, "3 sets focused app volume to 75%");
+        assert(!MainWindow.TryApplyRowKey(row, Key.M, ModifierKeys.Control) && !row.Muted, "Modifier chords do not trigger single-key row shortcuts");
+
+        var history = new OutputHistory();
+        history.Push(float.NaN, float.PositiveInfinity, 100);
+        assert(history.Read(0) == (0f, 0f), "OutputHistory sanitizes NaN and Infinity peaks to 0");
+        history.Push(-0.5f, 2.5f, 140);
+        assert(history.Read(0) == (0f, 1f), "OutputHistory clamps negative and out-of-range peaks");
+        for (int i = 0; i < 10_000; i++)
+            history.Push((i % 100) / 100f, ((i * 7) % 100) / 100f, 200L + i * OutputHistory.BucketMs);
+        var latest = history.Read(0);
+        assert(latest.L is >= 0f and <= 1f && latest.R is >= 0f and <= 1f, "OutputHistory remains bounded after 10,000 rapid pushes");
     }
 
     private static void CheckTestSounds(Action<bool, string> assert)

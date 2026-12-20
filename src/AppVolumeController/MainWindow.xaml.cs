@@ -828,7 +828,7 @@ public partial class MainWindow : Window
     {
         CloseQuickSet();
         if (quickSetTarget is not { } keep || !Rows.Contains(keep)) return;
-        var edits = Rows.Where(r => r != keep).ToDictionary(r => r.Key, _ => new MixEdit(null, true));
+        var edits = Rows.Where(r => r != keep).ToDictionary(r => r.Key, _ => new MixEdit(null, true), StringComparer.OrdinalIgnoreCase);
         ApplyEdits($"Mute others for {keep.Name}", edits);
     }
 
@@ -841,31 +841,49 @@ public partial class MainWindow : Window
         }
     }
 
+    internal static bool TryApplyRowKey(AppRow row, Key key, ModifierKeys modifiers)
+    {
+        if (modifiers != ModifierKeys.None) return false;
+        switch (key)
+        {
+            case Key.D0 or Key.NumPad0:
+                row.Volume = 0;
+                return true;
+            case Key.D1 or Key.NumPad1:
+                row.Volume = 25;
+                return true;
+            case Key.D2 or Key.NumPad2:
+                row.Volume = 50;
+                return true;
+            case Key.D3 or Key.NumPad3:
+                row.Volume = 75;
+                return true;
+            case Key.D4 or Key.NumPad4:
+                row.Volume = 100;
+                return true;
+            case Key.M:
+                row.Muted = !row.Muted;
+                return true;
+            case Key.F:
+                row.Favorite = !row.Favorite;
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private void AppRowKeyDown(object sender, KeyEventArgs e)
     {
         if (sender is not FrameworkElement fe || fe.DataContext is not AppRow row) return;
+        if (e.OriginalSource is TextBox) return;
         if (Keyboard.Modifiers == ModifierKeys.Shift && e.Key == Key.F10)
         {
             OpenQuickSetPopup(row, fe);
             e.Handled = true;
             return;
         }
-        if (Keyboard.Modifiers == ModifierKeys.None)
-        {
-            int? preset = e.Key switch
-            {
-                Key.D1 or Key.NumPad1 => 25,
-                Key.D2 or Key.NumPad2 => 50,
-                Key.D3 or Key.NumPad3 => 75,
-                Key.D4 or Key.NumPad4 => 100,
-                _ => null
-            };
-            if (preset.HasValue)
-            {
-                row.Volume = preset.Value;
-                e.Handled = true;
-            }
-        }
+        if (TryApplyRowKey(row, e.Key, Keyboard.Modifiers))
+            e.Handled = true;
     }
 
     private void StripMouseDown(object sender, MouseButtonEventArgs e)
@@ -934,12 +952,12 @@ public partial class MainWindow : Window
 
     private void ResetAllVolumesClick(object sender, RoutedEventArgs e)
     {
-        ApplyEdits("All to 100%", Rows.ToDictionary(r => r.Key, _ => new MixEdit(100, null)));
+        ApplyEdits("All to 100%", Rows.ToDictionary(r => r.Key, _ => new MixEdit(100, null), StringComparer.OrdinalIgnoreCase));
     }
 
     private void UnmuteAllAppsClick(object sender, RoutedEventArgs e)
     {
-        ApplyEdits("Unmute all", Rows.ToDictionary(r => r.Key, _ => new MixEdit(null, false)));
+        ApplyEdits("Unmute all", Rows.ToDictionary(r => r.Key, _ => new MixEdit(null, false), StringComparer.OrdinalIgnoreCase));
     }
 
     private void RefreshClick(object sender, RoutedEventArgs e) => Refresh(true);
@@ -1036,7 +1054,7 @@ public partial class MainWindow : Window
             e.Handled = true;
         }
         else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.OemComma) { AppearanceClick(this, e); e.Handled = true; }
-        else if (e.Key == Key.Escape && QuickSetPopup.IsOpen) { QuickSetPopup.IsOpen = false; e.Handled = true; }
+        else if (e.Key == Key.Escape && QuickSetPopup.IsOpen) { CloseQuickSet(); e.Handled = true; }
         else if (e.Key == Key.Escape && SearchBox.IsKeyboardFocused) { SearchBox.Clear(); e.Handled = true; }
         if (Keyboard.FocusedElement is Slider && e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End)
             lastKeyboardAdjustment = DateTime.UtcNow;

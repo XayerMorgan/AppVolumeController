@@ -38,6 +38,8 @@ public sealed class Preferences
             prefs.Appearance ??= new();
             prefs.Appearance.Normalize();
             prefs.Mixes = SavedMix.Normalize(prefs.Mixes);
+            if (string.IsNullOrWhiteSpace(prefs.MiniShortcut) || !Services.MiniHotkey.Choices.ContainsKey(prefs.MiniShortcut))
+                prefs.MiniShortcut = "Off";
             return prefs;
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)

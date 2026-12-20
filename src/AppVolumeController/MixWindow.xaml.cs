@@ -129,7 +129,7 @@ public partial class MixWindow : Window
         var previous = saved!.Apps.ToDictionary(a => a.Key, StringComparer.OrdinalIgnoreCase);
         ShowLevels(current.Apps, previous);
         CurrentHeader.Text = "Saved";
-        bool dropsRule = saved.TriggerKey != null && current.Apps.All(a => a.Key != saved.TriggerKey);
+        bool dropsRule = saved.TriggerKey != null && current.Apps.All(a => !string.Equals(a.Key, saved.TriggerKey, StringComparison.OrdinalIgnoreCase));
         Confirm("Replace mix", dropsRule ? "The trigger app is offline. Replacing this mix removes offline apps and disables the rule."
             : "Apps that are currently offline will be removed from this mix.");
     }
@@ -164,7 +164,7 @@ public partial class MixWindow : Window
         var mix = operation switch
         {
             MixOperation.Save => current with { Name = MixName.Text.Trim() },
-            MixOperation.Replace => current with { Name = saved!.Name, TriggerKey = current.Apps.Any(a => a.Key == saved.TriggerKey) ? saved.TriggerKey : null },
+            MixOperation.Replace => current with { Name = saved!.Name, TriggerKey = current.Apps.FirstOrDefault(a => string.Equals(a.Key, saved.TriggerKey, StringComparison.OrdinalIgnoreCase))?.Key },
             _ => saved!
         };
         if (commit(operation, mix)) Close();

@@ -91,6 +91,17 @@ internal static partial class UiTest
             "Session access recovery and output changes establish a fresh baseline");
         var clean = SavedMix.Normalize([musicMix, musicMix with { Name = "Duplicate" }, gameMix with { TriggerKey = "missing" }]);
         assert(clean[0].TriggerKey == "music" && clean.Skip(1).All(m => m.TriggerKey == null), "Invalid and duplicate automatic rules are dropped without losing saved levels");
+
+        // Case-insensitive keys & case-sensitive caller dictionary + no-op Prepare short-circuit
+        ChannelState mixed = new(.25f, false);
+        var mixedTarget = new MixTarget("Spotify", "inst-1", () => mixed, v => mixed = mixed with { Gain = v }, m => mixed = mixed with { Muted = m });
+        var sensitiveEdits = new Dictionary<string, MixEdit> { ["spotify"] = new(64, true) };
+        assert(engine.Prepare("CaseTest", [mixedTarget], sensitiveEdits) == 1 && engine.HasPending, "Prepare matches keys case-insensitively even with a case-sensitive edit map");
+        assert(engine.Advance(1) == 1 && !engine.HasPending && mixed == new ChannelState(.64f, true), "Case-insensitive mix applies cleanly");
+        assert(engine.Prepare("NoOpFade", [mixedTarget], sensitiveEdits) == 0 && !engine.HasPending, "No-op Prepare returns 0 and avoids stalling a fade timer");
+        var upperTarget = mixedTarget with { Key = "SPOTIFY" };
+        assert(engine.Undo([upperTarget]) == 1 && mixed == new ChannelState(.25f, false), "Undo matches channel keys case-insensitively");
+        assert(engine.Redo([upperTarget]) == 1 && mixed == new ChannelState(.64f, true), "Redo matches channel keys case-insensitively");
     }
 
     private static void CheckMixWindows(MainWindow window, Preferences settings, string output, Action<bool, string> assert)

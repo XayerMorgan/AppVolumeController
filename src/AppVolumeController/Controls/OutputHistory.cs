@@ -17,6 +17,9 @@ public sealed class OutputHistory : FrameworkElement
     private long lastDraw;
     private bool dirty;
     private bool reducedMotion;
+    private bool resourcesReady;
+    private Pen? gridPen, centerPen, leftGlowPen, rightGlowPen, leftEdgePen, rightEdgePen, tipBorderPen;
+    private Brush? leftFillBrush, rightFillBrush, leftTipBrush, rightTipBrush;
     private static readonly Brush UpperMask = MakeMask(true);
     private static readonly Brush LowerMask = MakeMask(false);
 
@@ -27,6 +30,13 @@ public sealed class OutputHistory : FrameworkElement
         return mask;
     }
 
+    private static Pen FrozenPen(Brush brush, double thickness, PenLineJoin join = PenLineJoin.Miter)
+    {
+        var pen = new Pen(brush, thickness) { LineJoin = join };
+        if (pen.CanFreeze) pen.Freeze();
+        return pen;
+    }
+
     public OutputHistory()
     {
         IsHitTestVisible = false;
@@ -34,9 +44,30 @@ public sealed class OutputHistory : FrameworkElement
         Unloaded += (_, _) => ThemeService.Changed -= ApplyTheme;
     }
 
+    private void RefreshResources()
+    {
+        Brush BrushFor(string key, Brush fallback) => TryFindResource(key) as Brush ?? fallback;
+        var hairline = BrushFor("HairlineBrush", Brushes.DimGray);
+        var lineStrong = BrushFor("LineStrongBrush", Brushes.Gray);
+        var surface1 = BrushFor("Surface1Brush", Brushes.Black);
+        leftFillBrush = BrushFor("HistoryLeftBrush", Brushes.Cyan);
+        rightFillBrush = BrushFor("HistoryRightBrush", Brushes.MediumPurple);
+        leftTipBrush = BrushFor("LeftBrush", Brushes.Cyan);
+        rightTipBrush = BrushFor("RightBrush", Brushes.MediumPurple);
+        gridPen = FrozenPen(hairline, 1);
+        centerPen = FrozenPen(lineStrong, 1);
+        leftGlowPen = FrozenPen(leftFillBrush, 5, PenLineJoin.Round);
+        rightGlowPen = FrozenPen(rightFillBrush, 5, PenLineJoin.Round);
+        leftEdgePen = FrozenPen(leftFillBrush, 1.5, PenLineJoin.Round);
+        rightEdgePen = FrozenPen(rightFillBrush, 1.5, PenLineJoin.Round);
+        tipBorderPen = FrozenPen(surface1, 1);
+        resourcesReady = true;
+    }
+
     private void ApplyTheme()
     {
         reducedMotion = !SystemParameters.ClientAreaAnimation || ThemeService.UsesHighContrast;
+        RefreshResources();
         InvalidateVisual();
     }
 
@@ -55,6 +86,8 @@ public sealed class OutputHistory : FrameworkElement
     // Use elapsed time so a slow poll cannot stretch the time axis.
     internal void Push(float left, float right, long milliseconds)
     {
+        left = float.IsFinite(left) ? Math.Clamp(left, 0f, 1f) : 0f;
+        right = float.IsFinite(right) ? Math.Clamp(right, 0f, 1f) : 0f;
         long bucket = milliseconds / BucketMs;
         int advance = lastBucket < 0 ? 0 : (int)Math.Clamp(bucket - lastBucket, 0, Capacity);
         lastBucket = bucket;
@@ -87,8 +120,8 @@ public sealed class OutputHistory : FrameworkElement
     {
         double w = ActualWidth - 4, h = ActualHeight, mid = h / 2;
         if (w < 10 || h < 10) return;
-        Brush BrushFor(string key) => (Brush)FindResource(key);
-        var grid = new Pen(BrushFor("HairlineBrush"), 1);
+        if (!resourcesReady) RefreshResources();
+        var grid = gridPen!;
         for (int i = 0; i <= 16; i++)
         {
             double x = Math.Round(i * (w - 1) / 16) + 0.5;
@@ -100,12 +133,12 @@ public sealed class OutputHistory : FrameworkElement
 
         if (remaining > 0)
         {
-            DrawChannel(true, BrushFor("HistoryLeftBrush"));
-            DrawChannel(false, BrushFor("HistoryRightBrush"));
+            DrawChannel(true, leftFillBrush!, leftGlowPen!, leftEdgePen!, leftTipBrush!);
+            DrawChannel(false, rightFillBrush!, rightGlowPen!, rightEdgePen!, rightTipBrush!);
         }
-        dc.DrawLine(new Pen(BrushFor("LineStrongBrush"), 1), new Point(0, mid), new Point(w, mid));
+        dc.DrawLine(centerPen!, new Point(0, mid), new Point(w, mid));
 
-        void DrawChannel(bool left, Brush brush)
+        void DrawChannel(bool left, Brush brush, Pen glowPen, Pen edgePen, Brush tipBrush)
         {
             double step = w / (Capacity - 1);
             double span = (mid - 1) * (left ? -1 : 1);
@@ -130,16 +163,14 @@ public sealed class OutputHistory : FrameworkElement
             {
                 dc.Pop();
                 dc.PushOpacity(.13);
-                dc.DrawGeometry(null, new Pen(brush, 5) { LineJoin = PenLineJoin.Round }, shape);
+                dc.DrawGeometry(null, glowPen, shape);
                 dc.Pop();
             }
-            var edge = new Pen(brush, 1.5) { LineJoin = PenLineJoin.Round };
-            dc.DrawGeometry(null, edge, shape);
+            dc.DrawGeometry(null, edgePen, shape);
             double latest = left ? Read(0).L : Read(0).R;
             if (latest <= .001) return;
             var tip = new Point(w, mid + span * Math.Sqrt(Math.Min(1, latest)));
-            dc.DrawEllipse(BrushFor(left ? "LeftBrush" : "RightBrush"),
-                new Pen(BrushFor("Surface1Brush"), 1), tip, 3.5, 3.5);
+            dc.DrawEllipse(tipBrush, tipBorderPen, tip, 3.5, 3.5);
         }
     }
 }
